@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MAP_W, MAP_H, CITY_POS } from "./mapData";
-import { ShareBar, SITE_URL, mapMessage } from "./share";
+import { ShareBar, SITE_URL, mapMessage, waButton, WhatsAppIcon } from "./share";
+import { avatarColor } from "./avatar";
 import { tr, cityName, countryName } from "./i18n";
 
 // Une ville n'apparaît que si au moins MIN_SHOW étudiants y partent (avec le filtre de semestre choisi).
@@ -452,7 +453,9 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
               </p>
             )}
 
-            <div style={{ marginTop: 20 }}>
+            <Directory T={T} people={people} token={token} onLogin={onLogin} sem={sem} />
+
+            <div style={{ marginTop: 28 }}>
               <ShareBar T={T} url={SITE_URL} message={mapMessage()}
                         title={tr("Partage la carte", "Share the map")}
                         subtitle={tr("Le lien ouvre la page d'accueil du site.", "The link opens the site's home page.")} />
@@ -519,6 +522,65 @@ export function HomeGlobe({ T, cities, myDest = null, focus = null, onPick, onOp
         <span>{cities ? tr(`${list.length} villes dans le monde`, `${list.length} cities worldwide`) : tr("Chargement…", "Loading…")}</span>
         <button onClick={onOpenMap} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Voir la carte", "See the map")}</button>
       </div>
+    </div>
+  );
+}
+
+// ── Annuaire : tous les étudiants qui partent, sous la carte ──
+// Réservé aux étudiants connectés. Le bouton WhatsApp n'apparaît que si la personne l'a accepté
+// (ou si c'est un de tes matchs) : c'est le serveur qui décide (api/map-people.js).
+function Directory({ T, people, token, onLogin, sem }) {
+  const [q, setQ] = useState("");
+  const SEM = { fall: "Fall", spring: "Spring", double: tr("Double diplôme", "Double degree") };
+  const all = useMemo(() => (people || []).flatMap(c => c.people.map(p => ({ ...p, city: c.city, country: c.country })))
+    .filter(p => !p.me && (sem === "all" || p.semester === sem))
+    .sort((a, b) => a.name.localeCompare(b.name, "fr")), [people, sem]);
+  const norm = x => (x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const n = norm(q.trim());
+  const list = n ? all.filter(p => [p.name, p.school, p.city, cityName(p.city), p.country, countryName(p.country)].some(v => norm(v).includes(n))) : all;
+  const h2 = { fontFamily: T.serif || "inherit", fontSize: 24, fontWeight: 600, color: T.text, margin: "0 0 6px" };
+
+  if (!token) return (
+    <div style={{ marginTop: 32, padding: "20px 22px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg }}>
+      <h2 style={h2}>{tr("Annuaire des étudiants", "Student directory")}</h2>
+      <p style={{ margin: "0 0 14px", fontSize: 15, color: T.muted, lineHeight: 1.6 }}>{tr("Inscris-toi pour voir qui part où et contacter les autres étudiants sur WhatsApp.", "Sign up to see who's going where and message other students on WhatsApp.")}</p>
+      {onLogin && <button onClick={onLogin} style={{ padding: "11px 18px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Voir l'annuaire", "See the directory")}</button>}
+    </div>
+  );
+
+  return (
+    <div style={{ marginTop: 32 }}>
+      <h2 style={h2}>{tr("Annuaire des étudiants", "Student directory")}</h2>
+      <p style={{ margin: "0 0 14px", fontSize: 15, color: T.muted }}>
+        {people === null ? tr("Chargement…", "Loading…") : tr(`${all.length} étudiant${all.length > 1 ? "s" : ""}${sem !== "all" ? " ce semestre" : ""}`, `${all.length} student${all.length > 1 ? "s" : ""}${sem !== "all" ? " this semester" : ""}`)}
+      </p>
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr("Chercher un nom, une ville, une école…", "Search a name, a city, a school…")}
+             style={{ width: "100%", height: 46, padding: "0 14px", border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 15, fontFamily: "inherit", boxSizing: "border-box", marginBottom: 8 }} />
+      <div style={{ borderTop: `1px solid ${T.border}` }}>
+        {list.map((p, i) => {
+          const parts = p.name.split(" ");
+          const initials = ((parts[0] || "")[0] || "") + ((parts[1] || "")[0] || "");
+          return (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: `1px solid ${T.border}` }}>
+              <div style={{ width: 40, height: 40, borderRadius: "50%", background: avatarColor(p.name), color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 600, flexShrink: 0 }}>{initials.toUpperCase()}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: T.text }}>{p.name}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {cityName(p.city)} · {p.tripType === "internship" ? `${tr("Stage", "Internship")} · ` : ""}{p.school}{SEM[p.semester] ? ` · ${SEM[p.semester]}` : ""}
+                </p>
+              </div>
+              {p.whatsapp && (
+                <a href={`https://wa.me/${p.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(tr(`Salut ${p.name.split(" ")[0]} ! Je t'ai trouvé sur l'annuaire de Tu pars où ?.`, `Hi ${p.name.split(" ")[0]}! I found you in the Tu pars où ? directory.`))}`}
+                   target="_blank" rel="noopener noreferrer" style={{ ...waButton, flexShrink: 0, padding: "8px 12px", borderRadius: T.radius, fontSize: 14 }}>
+                  <WhatsAppIcon size={15} /> WhatsApp
+                </a>
+              )}
+            </div>
+          );
+        })}
+        {people !== null && !list.length && <p style={{ margin: "14px 0", fontSize: 14, color: T.muted }}>{tr("Personne ne correspond à ta recherche.", "Nobody matches your search.")}</p>}
+      </div>
+      <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint }}>{tr("Le bouton WhatsApp apparaît pour les étudiants qui ont accepté d'être contactés par tous les inscrits, et pour tes matchs.", "The WhatsApp button shows for students who agreed to be contacted by everyone signed up, and for your matches.")}</p>
     </div>
   );
 }

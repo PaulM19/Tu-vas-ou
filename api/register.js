@@ -59,7 +59,9 @@ export default async function handler(req, res) {
     // Ville hors liste des partenaires : on cherche ses coordonnées pour la carte
     const coords = tripType === "exchange" ? null : await geocode(row.city, row.country);
     const extra = { trip_type: tripType, lat: coords?.lat ?? null, lng: coords?.lng ?? null,
-                    academic_year: academicYear, alumni_ok: alumniOk };
+                    academic_year: academicYear, alumni_ok: alumniOk,
+                    // Accepté via la case de consentement : WhatsApp visible par tous les inscrits (annuaire)
+                    contact_all: req.body?.contactAll === true };
 
     const insert = body => sbFetch("students", { method: "POST", prefer: "return=representation", body: JSON.stringify(body) });
     let { ok, status, data } = await insert({ ...row, ...extra });
@@ -68,7 +70,7 @@ export default async function handler(req, res) {
     const missing = () => !ok && (data?.code === "PGRST204" || data?.code === "42703");
     if (missing() && !past) {
         // Sans les colonnes du réseau d'anciens (supabase/alumni.sql)
-        const { academic_year, alumni_ok, ...tripOnly } = extra;
+        const { academic_year, alumni_ok, contact_all, ...tripOnly } = extra;
         ({ ok, status, data } = await insert({ ...row, ...tripOnly }));
     }
     if (missing()) {

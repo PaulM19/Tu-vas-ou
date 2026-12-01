@@ -353,6 +353,10 @@ export default function Dashboard({ T, me, matches, secondMatches = [], alumni =
                     <span>{tr("Nom complet", "Full name")} <span style={{ color: T.muted }}>({showFullName ? fullName : initialName})</span></span>
                   </label>
                   <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: T.text, cursor: mapBusy ? "default" : "pointer" }}>
+                    <input type="checkbox" checked={me.contactAll === true} disabled={mapBusy} onChange={e => saveMap({ contactAll: e.target.checked })} style={{ width: 17, height: 17, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
+                    {tr("WhatsApp visible par tous les inscrits", "WhatsApp visible to everyone signed up")}
+                  </label>
+                  <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: T.text, cursor: mapBusy ? "default" : "pointer" }}>
                     <input type="checkbox" checked={me.alumniOk === true} disabled={mapBusy} onChange={e => saveMap({ alumniOk: e.target.checked })} style={{ width: 17, height: 17, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
                     {tr("Rester ancien après mon séjour", "Stay as alumni after my stay")}
                   </label>

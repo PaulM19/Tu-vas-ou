@@ -46,7 +46,7 @@ export function shape(row) {
 // Version de l'étudiant connecté, avec ses réglages
 export function shapeMe(row) {
   return { ...shape(row), showOnMap: row.show_on_map !== false, showFullName: row.show_full_name === true,
-           alumniOk: row.alumni_ok === true, stayEnded: isEnded(row) };
+           alumniOk: row.alumni_ok === true, stayEnded: isEnded(row), contactAll: row.contact_all === true };
 }
 
 const same = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
