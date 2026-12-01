@@ -1,5 +1,5 @@
 import { requireUser } from "./_lib/auth.js";
-import { sbFetch, shapeMe, findMatches, geocode, checkDestination } from "./_lib/students.js";
+import { sbFetch, loadMe, geocode, checkDestination } from "./_lib/students.js";
 
 // Modifie le profil de l'étudiant connecté. L'email ne change pas : il vient du jeton de session.
 export default async function handler(req, res) {
@@ -7,6 +7,10 @@ export default async function handler(req, res) {
 
   const cleanEmail = requireUser(req, res);
   if (!cleanEmail) return;
+
+  // Second départ (ajout, modification ou suppression). Géré ici plutôt que dans une route à part :
+  // l'offre gratuite de Vercel limite à 12 fonctions.
+  if (req.body?.secondTrip !== undefined) return saveSecondTrip(req, res, cleanEmail);
 
   const { firstName, lastName, whatsapp, semester, lookingFor, destination } = req.body || {};
   const tripType = req.body?.tripType || "exchange";
@@ -66,9 +70,49 @@ export default async function handler(req, res) {
   if (!data || data.length === 0) {
     return res.status(404).json({ error: "Compte introuvable. Reconnecte-toi." });
   }
-  const me = data[0];
-
   // La destination a pu changer : on renvoie les matchs à jour
-  const matches = await findMatches(me);
-  return res.status(200).json({ student: shapeMe(me), matches });
+  return res.status(200).json(await loadMe(data[0]));
+}
+
+async function saveSecondTrip(req, res, cleanEmail) {
+  const enc = encodeURIComponent(cleanEmail);
+  const { data: meRows } = await sbFetch(`students?select=*&email=eq.${enc}&limit=1`);
+  if (!meRows || meRows.length === 0) return res.status(404).json({ error: "Compte introuvable. Reconnecte-toi." });
+
+  const trip = req.body.secondTrip;
+  if (trip === null) {
+    const { ok } = await sbFetch(`extra_trips?email=eq.${enc}`, { method: "DELETE" });
+    if (!ok) return res.status(500).json({ error: "Impossible de supprimer ce départ. Réessaie." });
+    return res.status(200).json(await loadMe(meRows[0]));
+  }
+
+  const tripType = trip?.tripType || "exchange";
+  const destError = checkDestination(tripType, trip?.destination);
+  if (destError) return res.status(400).json({ error: destError });
+  if (!["fall", "spring", "double"].includes(trip.semester)) return res.status(400).json({ error: "Semestre invalide." });
+
+  const d = trip.destination;
+  const row = {
+    email: cleanEmail,
+    trip_type: tripType,
+    school: d.school.trim(),
+    city: d.city?.trim() || null,
+    country: d.country?.trim() || null,
+    semester: trip.semester,
+  };
+  const coords = tripType === "exchange" ? null : await geocode(row.city, row.country);
+  row.lat = coords?.lat ?? null; row.lng = coords?.lng ?? null;
+
+  // Un seul départ en plus par étudiant : on remplace s'il existe déjà
+  const { ok, data } = await sbFetch("extra_trips?on_conflict=email", {
+    method: "POST", prefer: "resolution=merge-duplicates,return=representation", body: JSON.stringify(row),
+  });
+  if (!ok) {
+    console.log("Second trip error:", data);
+    if (data?.code === "42P01" || data?.code === "PGRST205") {
+      return res.status(503).json({ error: "L'ajout d'un second départ n'est pas encore ouvert. Réessaie bientôt." });
+    }
+    return res.status(500).json({ error: "Impossible d'enregistrer ce départ. Réessaie." });
+  }
+  return res.status(200).json(await loadMe(meRows[0]));
 }

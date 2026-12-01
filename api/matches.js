@@ -1,5 +1,5 @@
 import { requireUser, signSession, setSessionCookie, clearSessionCookie } from "./_lib/auth.js";
-import { sbFetch, shapeMe, findMatches } from "./_lib/students.js";
+import { sbFetch, loadMe } from "./_lib/students.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
@@ -21,11 +21,10 @@ export default async function handler(req, res) {
   if (!meRows || meRows.length === 0) {
     return res.status(404).json({ error: "Email introuvable. Verifie ou inscris-toi." });
   }
-  const me = meRows[0];
-  const matches = await findMatches(me);
+  const loaded = await loadMe(meRows[0]);
 
   // On renouvelle la session à chaque visite (jeton + cookie), pour rester connecté sur cet appareil
   const token = signSession(cleanEmail);
   setSessionCookie(res, token);
-  return res.status(200).json({ student: shapeMe(me), matches, token });
+  return res.status(200).json({ ...loaded, token });
 }

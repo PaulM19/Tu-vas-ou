@@ -26,6 +26,17 @@ export default async function handler(req, res) {
   }
   if (!r.ok) return res.status(500).json({ error: "Impossible de charger la liste." });
   const rows = await r.json();
+  // Seconds départs : même personne, autre ville (seulement si elle est visible sur la carte)
+  const r2 = await fetch(`${SUPABASE_URL}/rest/v1/extra_trips?select=email,trip_type,school,city,country,semester`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  }).catch(() => null);
+  if (r2?.ok) {
+    const owners = new Map(rows.map(s => [(s.email || "").toLowerCase(), s]));
+    for (const t of await r2.json()) {
+      const o = owners.get((t.email || "").toLowerCase());
+      if (o) rows.push({ ...o, trip_type: t.trip_type, school: t.school, city: t.city, country: t.country, semester: t.semester });
+    }
+  }
 
   const byCity = {};
   for (const s of rows) {

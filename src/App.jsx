@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import WorldMap, { HomeGlobe } from "./WorldMap";
 import { ShareBar, SITE_URL, destinationMessage } from "./share";
+import { avatarColor } from "./avatar";
 import Dashboard, { DestinationBanner, departProgress } from "./Dashboard";
 const DOMAIN = "@edu.em-lyon.com";
 
@@ -536,11 +537,11 @@ function StudentCard({ student, isNew = false }) {
     const where = t === "exchange" ? student.destination.school : `${TRIP_LABELS[t]} · ${student.destination.school}`;
     const details = [where, semLabel(student.semester, t), ...(student.lookingFor || []).map(lf => LOOKING_LABELS[lf] || lf)].filter(Boolean).join(" · ");
     const contact = student.whatsapp
-          ? { href: `https://wa.me/${student.whatsapp.replace(/\D/g, "")}`, label: "WhatsApp", ext: true }
+          ? { href: `https://wa.me/${student.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?, je pars aussi à ${student.destination.city}.`)}`, label: "WhatsApp", ext: true }
           : student.email ? { href: `mailto:${student.email}?subject=${encodeURIComponent("Tu pars où en échange ? — " + student.destination.school)}`, label: "Email" } : null;
     return (
           <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 0", borderBottom: `1px solid ${T.border}` }}>
-            <div style={{ width: 40, height: 40, borderRadius: "50%", background: T.navySoft, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 13, color: T.navy, flexShrink: 0 }}>{initials}</div>
+            <div style={{ width: 44, height: 44, borderRadius: "50%", background: avatarColor(student.firstName + student.lastName), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 14, color: "#fff", flexShrink: 0 }}>{initials}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ margin: 0, fontWeight: 500, fontSize: 15, color: T.text }}>
                 {student.firstName} {student.lastName}
@@ -554,6 +555,46 @@ function StudentCard({ student, isNew = false }) {
                 {contact.label}
               </a>
             )}
+          </div>
+        );
+}
+
+// Ajout ou modification du second départ (ex. un échange puis un stage)
+function SecondTripForm({ trip, defaultType = "internship", onSave, onCancel, onRemove }) {
+    const [f, setF] = useState(() => ({ semester: trip?.semester || "spring", ...pickerState(trip || { tripType: defaultType }) }));
+    const [saving, setSaving] = useState(false);
+    const [err, setErr] = useState("");
+    const set = patch => setF(x => ({ ...x, ...patch, ...(patch.tripType && patch.tripType !== x.tripType && x.semester === "double" ? { semester: "spring" } : {}) }));
+    const label = { display: "block", fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 8px" };
+    async function save() {
+          setErr("");
+          const destination = pickedDestination(f);
+          if (!destination) return setErr(f.tripType === "exchange" ? "Choisis ta destination dans la liste." : "Indique l'université ou l'entreprise, la ville et le pays.");
+          setSaving(true);
+          try { await onSave({ tripType: f.tripType, semester: f.semester, destination }); }
+          catch (e) { setErr(e.message || "Impossible d'enregistrer. Réessaie."); setSaving(false); }
+    }
+    return (
+          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+            <div>
+              <label style={label}>Ce départ, c'est…</label>
+              <DestinationPicker value={f} onChange={set} />
+            </div>
+            <div>
+              <label style={label}>{f.tripType === "internship" ? "Période" : "Semestre"}</label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
+                {semesterOptions(f.tripType).map(o => <SemCard key={o.val} {...o} active={f.semester === o.val} onClick={() => set({ semester: o.val })} />)}
+              </div>
+            </div>
+            {err && <p style={{ margin: 0, fontSize: 14, color: T.red }}>{err}</p>}
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <button onClick={save} disabled={saving} style={{ ...btnPrimary(!saving), width: "auto", padding: "12px 24px" }}>{saving ? "Enregistrement…" : trip ? "Enregistrer" : "Ajouter ce départ"}</button>
+              <button onClick={onCancel} disabled={saving} style={{ ...btnSecondary, width: "auto", padding: "12px 24px" }}>Annuler</button>
+              {trip && onRemove && (
+                <button onClick={async () => { setSaving(true); try { await onRemove(); } catch (e) { setErr(e.message); setSaving(false); } }} disabled={saving}
+                        style={{ background: "none", border: "none", padding: 0, marginLeft: "auto", fontSize: 14, color: T.muted, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Supprimer ce départ</button>
+              )}
+            </div>
           </div>
         );
 }
@@ -644,6 +685,7 @@ export default function App() {
     const [token, setToken] = useState(null);
     const [registered, setRegistered] = useState(null);
     const [matches, setMatches] = useState([]);
+    const [secondMatches, setSecondMatches] = useState([]);
     const [stats, setStats] = useState(null); // null tant que les chiffres chargent
     const [destPreview, setDestPreview] = useState({ count: 0, initials: [] });
     const [loading, setLoading] = useState(false);
@@ -660,7 +702,7 @@ export default function App() {
         getMatches(saved).then(result => {
                 const t = result.token || saved;
                 setToken(t); saveToken(t);
-                setRegistered(result.student); setMatches(result.matches || []);
+                setRegistered(result.student); setMatches(result.matches || []); setSecondMatches(result.secondMatches || []);
         }).catch(e => {
                 // On n'oublie la connexion que si le serveur la refuse vraiment (pas sur une panne passagère)
                 if (e.status === 401 || e.status === 404) saveToken(null);
@@ -709,7 +751,7 @@ export default function App() {
         try {
                 const result = await getMatches(t);
                 setRegistered(result.student);
-                setMatches(result.matches || []);
+                setMatches(result.matches || []); setSecondMatches(result.secondMatches || []);
                 setRegStep(1); setVerifCode(""); setError(""); setVerifError("");
                 setScreen("matches");
                 window.scrollTo(0, 0);
@@ -722,7 +764,7 @@ export default function App() {
         try {
                 const result = await insertStudent(form, token);
                 setRegistered(result.student);
-                setMatches(result.matches || []);
+                setMatches(result.matches || []); setSecondMatches(result.secondMatches || []);
                 if (result.matches && result.matches.length > 0) {
                           fetch("/api/notify", { method: "POST", headers: authHeaders(token), body: "{}" }).catch(() => {});
                 }
@@ -756,7 +798,7 @@ export default function App() {
                 setToken(vdata.token); saveToken(vdata.token);
                 const result = await getMatches(vdata.token);
                 setRegistered(result.student);
-                setMatches(result.matches || []);
+                setMatches(result.matches || []); setSecondMatches(result.secondMatches || []);
                 setScreen("matches");
         } catch (e) {
                 setError(e.message || "Une erreur est survenue.");
@@ -1071,8 +1113,15 @@ export default function App() {
     // ── MON ESPACE (étudiant connecté) ──
     if (screen === "matches" && registered) return (
           <Page go={go} registered={registered} width={1040}>
-            <Dashboard T={T} me={registered} matches={matches} go={go} initialSection={dashSection}
-                       StudentCard={StudentCard} ShareBar={ShareBar} ProfileForm={ProfileForm}
+            <Dashboard T={T} me={registered} matches={matches} secondMatches={secondMatches} go={go} initialSection={dashSection}
+                       StudentCard={StudentCard} ShareBar={ShareBar} ProfileForm={ProfileForm} TripForm={SecondTripForm}
+                       onSaveSecondTrip={async trip => {
+                         const res = await fetch("/api/update-profile", { method: "POST", headers: authHeaders(token), body: JSON.stringify({ secondTrip: trip }) });
+                         const data = await res.json().catch(() => ({}));
+                         if (!res.ok) throw new Error(data.error || "Impossible d'enregistrer. Réessaie.");
+                         setRegistered(data.student);
+                         setMatches(data.matches || []); setSecondMatches(data.secondMatches || []);
+                       }}
                        onMapSettings={saveMapSettings}
                        onSaveProfile={async f => {
                          const res = await fetch("/api/update-profile", { method: "POST", headers: authHeaders(token),
@@ -1080,7 +1129,7 @@ export default function App() {
                          const data = await res.json().catch(() => ({}));
                          if (!res.ok) throw new Error(data.error || "Impossible d'enregistrer. Réessaie.");
                          setRegistered(data.student);
-                         setMatches(data.matches || []);
+                         setMatches(data.matches || []); setSecondMatches(data.secondMatches || []);
                        }}
                        shareProps={{ url: SITE_URL, message: destinationMessage(registered.destination, registered.semester), title: "Plus on est d'inscrits, plus tu as de matchs", subtitle: "Envoie le lien dans ton groupe de promo." }}
                        onLogout={() => { fetch("/api/matches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ logout: true }) }).catch(() => {}); saveToken(null); setToken(null); setRegistered(null); setMatches([]); setScreen("home"); window.scrollTo(0, 0); }}

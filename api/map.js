@@ -24,6 +24,11 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "Impossible de charger la carte." });
     }
     const rows = await r.json();
+    // Seconds départs (ex. un stage après un échange), s'ils existent
+    const r2 = await fetch(`${SUPABASE_URL}/rest/v1/extra_trips?select=city,country,semester,trip_type,lat,lng`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    }).catch(() => null);
+    if (r2?.ok) rows.push(...(await r2.json()));
 
     const byCity = {};
     for (const { city, country, semester, trip_type, lat, lng } of rows) {

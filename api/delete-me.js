@@ -24,6 +24,9 @@ export default async function handler(req, res) {
   const cleanEmail = requireUser(req, res);
   if (!cleanEmail) return;
 
+// Second départ éventuel d'abord (table extra_trips ; sans effet si elle n'existe pas)
+await sbFetch(`extra_trips?email=eq.${encodeURIComponent(cleanEmail)}`, { method: "DELETE" });
+
 const { ok } = await sbFetch(`students?email=eq.${encodeURIComponent(cleanEmail)}`, {
   method: "DELETE",
 });

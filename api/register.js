@@ -1,5 +1,5 @@
 import { requireUser } from "./_lib/auth.js";
-import { sbFetch, shapeMe, findMatches, geocode, checkDestination } from "./_lib/students.js";
+import { sbFetch, loadMe, geocode, checkDestination } from "./_lib/students.js";
 
 const DOMAIN = "@edu.em-lyon.com";
 
@@ -68,7 +68,5 @@ export default async function handler(req, res) {
         return res.status(500).json({ error: "Erreur lors de l'inscription." });
     }
 
-    const me = data[0];
-    const matches = await findMatches(me);
-    return res.status(200).json({ ok: true, student: shapeMe(me), matches });
+    return res.status(200).json({ ok: true, ...(await loadMe(data[0])) });
 }

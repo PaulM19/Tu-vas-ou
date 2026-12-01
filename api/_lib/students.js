@@ -72,6 +72,73 @@ export async function findMatches(me) {
   return (await findMatchRows(me)).map(shape);
 }
 
+// ── Second départ (ex. un échange puis un stage) ──────────────────────────────
+// Table extra_trips (voir supabase/extra-trips.sql) : au plus un départ en plus par étudiant.
+// Si la table n'existe pas encore, tout fonctionne comme avant (un seul départ).
+
+const TRIP_COLS = ["trip_type", "school", "city", "country", "semester", "lat", "lng"];
+
+// Fusionne le profil d'un étudiant avec un de ses départs supplémentaires
+export function withTrip(student, trip) {
+  const row = { ...student, id: `x${trip.id}` };
+  for (const c of TRIP_COLS) row[c] = trip[c];
+  return row;
+}
+
+export async function getExtraTrip(email) {
+  const { ok, data } = await sbFetch(`extra_trips?select=*&email=eq.${encodeURIComponent(email)}&limit=1`);
+  return ok && Array.isArray(data) && data[0] ? data[0] : null;
+}
+
+// Départs supplémentaires des autres étudiants dans la même école ou la même ville
+async function findExtraMatchRows(me) {
+  const enc = encodeURIComponent;
+  const [bySchool, byCity] = await Promise.all([
+    sbFetch(`extra_trips?select=*&school=eq.${enc(me.school)}`),
+    me.city ? sbFetch(`extra_trips?select=*&city=eq.${enc(me.city)}&country=eq.${enc(me.country || "")}`) : { data: [] },
+  ]);
+  const trips = new Map();
+  for (const t of [...(Array.isArray(bySchool.data) ? bySchool.data : []), ...(Array.isArray(byCity.data) ? byCity.data : [])]) trips.set(t.id, t);
+  const myEmail = (me.email || "").toLowerCase();
+  const list = [...trips.values()].filter(t => (t.email || "").toLowerCase() !== myEmail);
+  if (!list.length) return [];
+  const emails = [...new Set(list.map(t => t.email))].map(e => `"${e.replace(/"/g, "")}"`).join(",");
+  const { data: owners } = await sbFetch(`students?select=*&email=in.(${enc(emails)})`);
+  const byEmail = new Map((Array.isArray(owners) ? owners : []).map(o => [(o.email || "").toLowerCase(), o]));
+  return list
+    .map(t => { const o = byEmail.get((t.email || "").toLowerCase()); return o ? withTrip(o, t) : null; })
+    .filter(r => r && isMatch(me, r));
+}
+
+// Matchs pour un départ donné : profils principaux + départs supplémentaires des autres.
+// Un même étudiant n'apparaît qu'une fois.
+async function matchesForTrip(meTrip) {
+  const [main, extra] = await Promise.all([findMatchRows(meTrip), findExtraMatchRows(meTrip)]);
+  const seen = new Set(), out = [];
+  for (const r of [...main, ...extra]) {
+    const k = (r.email || "").toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(shape(r));
+  }
+  return out;
+}
+
+const shapeTrip = t => t && ({
+  tripType: TRIP_TYPES.includes(t.trip_type) ? t.trip_type : "exchange",
+  semester: t.semester,
+  destination: { school: t.school, city: t.city, country: t.country },
+});
+
+// Tout ce qu'il faut à « Mon espace » : profil, matchs du départ principal, second départ et ses matchs
+export async function loadMe(row) {
+  const extra = await getExtraTrip(row.email);
+  const [matches, secondMatches] = await Promise.all([
+    matchesForTrip(row),
+    extra ? matchesForTrip(withTrip(row, extra)) : [],
+  ]);
+  return { student: { ...shapeMe(row), secondTrip: shapeTrip(extra) }, matches, secondMatches };
+}
+
 // Coordonnées d'une ville (pour la placer sur la carte), via OpenStreetMap.
 // Utilisé seulement pour les villes hors liste des universités partenaires. Renvoie null en cas d'échec.
 export async function geocode(city, country) {
