@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MAP_W, MAP_H, CITY_POS } from "./mapData";
 import { ShareBar, SITE_URL, mapMessage, waButton, WhatsAppIcon } from "./share";
-import { avatarColor } from "./avatar";
+import { Avatar, LinkedinButton } from "./Avatar";
 import { tr, cityName, countryName } from "./i18n";
 
 // Une ville n'apparaît que si au moins MIN_SHOW étudiants y partent (avec le filtre de semestre choisi).
@@ -529,8 +529,26 @@ export function HomeGlobe({ T, cities, myDest = null, focus = null, onPick, onOp
 // ── Annuaire : tous les étudiants qui partent, sous la carte ──
 // Réservé aux étudiants connectés. Le bouton WhatsApp n'apparaît que si la personne l'a accepté
 // (ou si c'est un de tes matchs) : c'est le serveur qui décide (api/map-people.js).
-function Directory({ T, people, token, onLogin, sem }) {
+// Appel aux actions de connexion (même route que la liste)
+export async function connectAction(token, body) {
+  const r = await fetch("/api/map-people", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || tr("Une erreur est survenue.", "Something went wrong."));
+  return d;
+}
+
+export function Directory({ T, people, token, onLogin, sem = "all", title = true }) {
   const [q, setQ] = useState("");
+  // Statut des demandes modifié pendant la visite (sans recharger la liste)
+  const [links, setLinks] = useState({});
+  const [busy, setBusy] = useState(null);
+  const [err, setErr] = useState("");
+  const act = async (p, body) => {
+    setBusy(p.uid); setErr("");
+    try { const d = await connectAction(token, body); setLinks(l => ({ ...l, [p.uid]: d.status })); }
+    catch (e) { setErr(e.message); }
+    setBusy(null);
+  };
   const SEM = { fall: "Fall", spring: "Spring", double: tr("Double diplôme", "Double degree") };
   const all = useMemo(() => (people || []).flatMap(c => c.people.map(p => ({ ...p, city: c.city, country: c.country })))
     .filter(p => !p.me && (sem === "all" || p.semester === sem))
@@ -550,7 +568,7 @@ function Directory({ T, people, token, onLogin, sem }) {
 
   return (
     <div style={{ marginTop: 32 }}>
-      <h2 style={h2}>{tr("Annuaire des étudiants", "Student directory")}</h2>
+      {title && <h2 style={h2}>{tr("Annuaire des étudiants", "Student directory")}</h2>}
       <p style={{ margin: "0 0 14px", fontSize: 15, color: T.muted }}>
         {people === null ? tr("Chargement…", "Loading…") : tr(`${all.length} étudiant${all.length > 1 ? "s" : ""}${sem !== "all" ? " ce semestre" : ""}`, `${all.length} student${all.length > 1 ? "s" : ""}${sem !== "all" ? " this semester" : ""}`)}
       </p>
@@ -558,17 +576,24 @@ function Directory({ T, people, token, onLogin, sem }) {
              style={{ width: "100%", height: 46, padding: "0 14px", border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 15, fontFamily: "inherit", boxSizing: "border-box", marginBottom: 8 }} />
       <div style={{ borderTop: `1px solid ${T.border}` }}>
         {list.map((p, i) => {
-          const parts = p.name.split(" ");
-          const initials = ((parts[0] || "")[0] || "") + ((parts[1] || "")[0] || "");
           return (
             <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: `1px solid ${T.border}` }}>
-              <div style={{ width: 40, height: 40, borderRadius: "50%", background: avatarColor(p.name), color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 600, flexShrink: 0 }}>{initials.toUpperCase()}</div>
+              <Avatar name={p.name} photo={p.photo} size={40} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: T.text }}>{p.name}</p>
                 <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {cityName(p.city)} · {p.tripType === "internship" ? `${tr("Stage", "Internship")} · ` : ""}{p.school}{SEM[p.semester] ? ` · ${SEM[p.semester]}` : ""}
                 </p>
               </div>
+              <LinkedinButton url={p.linkedin} size={34} />
+              {!p.whatsapp && p.uid && (() => {
+                const link = links[p.uid] || p.link;
+                const small = { flexShrink: 0, padding: "8px 12px", borderRadius: T.radius, fontSize: 13, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" };
+                if (link === "connected") return <span style={{ ...small, cursor: "default", color: T.green }}>{tr("Connectés · rafraîchis", "Connected · refresh")}</span>;
+                if (link === "pending_out") return <span style={{ ...small, cursor: "default", color: T.muted, background: T.bgHover }}>{tr("Demande envoyée", "Request sent")}</span>;
+                if (link === "pending_in") return <button disabled={busy === p.uid} onClick={() => act(p, { action: "answer", from: p.uid, accept: true })} style={{ ...small, background: T.navy, color: "#fff", border: "none" }}>{tr("Accepter sa demande", "Accept request")}</button>;
+                return <button disabled={busy === p.uid} onClick={() => act(p, { action: "request", to: p.uid })} style={{ ...small, background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}` }}>{busy === p.uid ? "…" : tr("Demander à se connecter", "Ask to connect")}</button>;
+              })()}
               {p.whatsapp && (
                 <a href={`https://wa.me/${p.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(tr(`Salut ${p.name.split(" ")[0]} ! Je t'ai trouvé sur l'annuaire de Tu pars où ?.`, `Hi ${p.name.split(" ")[0]}! I found you in the Tu pars où ? directory.`))}`}
                    target="_blank" rel="noopener noreferrer" style={{ ...waButton, flexShrink: 0, padding: "8px 12px", borderRadius: T.radius, fontSize: 14 }}>
@@ -580,7 +605,27 @@ function Directory({ T, people, token, onLogin, sem }) {
         })}
         {people !== null && !list.length && <p style={{ margin: "14px 0", fontSize: 14, color: T.muted }}>{tr("Personne ne correspond à ta recherche.", "Nobody matches your search.")}</p>}
       </div>
-      <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint }}>{tr("Le bouton WhatsApp apparaît pour les étudiants qui ont accepté d'être contactés par tous les inscrits, et pour tes matchs.", "The WhatsApp button shows for students who agreed to be contacted by everyone signed up, and for your matches.")}</p>
+      {err && <p style={{ margin: "10px 0 0", fontSize: 14, color: T.red }}>{err}</p>}
+      <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint }}>{tr("Tu vois directement le WhatsApp de tes matchs. Pour les autres, demande à te connecter : leur numéro s'affiche quand ils acceptent.", "You see your matches' WhatsApp directly. For others, ask to connect: their number shows once they accept.")}</p>
+    </div>
+  );
+}
+
+// Page « Annuaire » (menu) : la même liste, en plein écran, pour chercher un profil
+export function DirectoryPage({ T, token, onLogin }) {
+  const [people, setPeople] = useState(null);
+  useEffect(() => {
+    if (!token) return;
+    fetch("/api/map-people", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: "{}" })
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(d => setPeople(d.cities || []))
+      .catch(() => setPeople([]));
+  }, [token]);
+  return (
+    <div>
+      <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>{tr("Annuaire", "Directory")}</h1>
+      <p style={{ fontSize: 15, color: T.muted, margin: "0 0 4px", lineHeight: 1.6 }}>{tr("Cherche un étudiant emlyon par nom, ville ou école, et contacte-le.", "Search for an emlyon student by name, city or school, and get in touch.")}</p>
+      <div style={{ marginTop: -16 }}><Directory T={T} people={people} token={token} onLogin={onLogin} title={false} /></div>
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { CITY_PHOTOS } from "./cityPhotos";
 import { avatarColor } from "./avatar";
 import { waButton, WhatsAppIcon } from "./share";
+import { Avatar, LinkedinButton } from "./Avatar";
+import { connectAction } from "./WorldMap";
 import { tr, getLang, cityName, countryName, cityEn, inCountry as inCountryLabel } from "./i18n";
 
 // Espace personnel de l'étudiant connecté : un seul endroit, simple et lisible,
@@ -113,7 +115,7 @@ export function departProgress(me) {
     return { done: CHECKLIST.filter(([k]) => c[k]).length, total: CHECKLIST.length };
 }
 
-export default function Dashboard({ T, me, matches, secondMatches = [], alumni = [], secondAlumni = [], StudentCard, ShareBar, ProfileForm, TripForm, shareProps, go, onLogout, onDelete, onSaveProfile, onSaveSecondTrip, onMapSettings, initialSection = null }) {
+export default function Dashboard({ token = null, T, me, matches, secondMatches = [], alumni = [], secondAlumni = [], StudentCard, ShareBar, ProfileForm, TripForm, shareProps, go, onLogout, onDelete, onSaveProfile, onSaveSecondTrip, onMapSettings, initialSection = null }) {
     // Départs de l'étudiant : le principal, et éventuellement un second (ex. un stage après l'échange)
     const trips = [
           { key: "main", tripType: me.tripType || "exchange", semester: me.semester, academicYear: me.academicYear || 2026, destination: me.destination, matches, alumni },
@@ -172,6 +174,13 @@ export default function Dashboard({ T, me, matches, secondMatches = [], alumni =
     const dest = cur.destination;
     const trip = cur.tripType || "exchange";
     const curMatches = cur.matches;
+    // Demandes de connexion reçues (étudiants d'autres destinations)
+    const [requests, setRequests] = useState([]);
+    useEffect(() => { connectAction(token, { action: "requests" }).then(d => setRequests(d.requests || [])).catch(() => {}); }, [token]);
+    const answer = async (r, accept) => {
+          try { await connectAction(token, { action: "answer", from: r.uid, accept }); setRequests(list => list.filter(x => x.uid !== r.uid)); }
+          catch { /* on laisse la demande affichée */ }
+    };
     const curAlumni = cur.alumni || [];
     // Ancien qui revient sur le site : ses « matchs » sont ceux qui partent là où il était
     const iAmAlumni = me.stayEnded === true;
@@ -262,6 +271,25 @@ export default function Dashboard({ T, me, matches, secondMatches = [], alumni =
                   </button>
                 )}
 
+                {requests.length > 0 && (
+                  <div style={{ marginTop: 20, padding: "16px 18px", border: `1px solid ${T.borderStrong}`, borderRadius: T.radiusLg }}>
+                    <p style={{ margin: "0 0 10px", fontSize: 15, fontWeight: 600, color: T.text }}>{tr("Demandes de connexion", "Connection requests")}</p>
+                    {requests.map(r => (
+                      <div key={r.uid} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: `1px solid ${T.border}`, flexWrap: "wrap" }}>
+                        <Avatar name={r.name} photo={r.photo} size={40} />
+                        <div style={{ flex: "1 1 160px", minWidth: 0 }}>
+                          <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: T.text }}>{r.name}</p>
+                          <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted }}>{cityName(r.city)} · {r.school}</p>
+                        </div>
+                        <LinkedinButton url={r.linkedin} size={34} />
+                        <button onClick={() => answer(r, true)} style={{ padding: "8px 14px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Accepter", "Accept")}</button>
+                        <button onClick={() => answer(r, false)} style={{ padding: "8px 10px", background: "none", color: T.muted, border: "none", fontSize: 14, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Refuser", "Decline")}</button>
+                      </div>
+                    ))}
+                    <p style={{ margin: "8px 0 0", fontSize: 13, color: T.faint }}>{tr("Si tu acceptes, vous verrez le WhatsApp l'un de l'autre.", "If you accept, you'll see each other's WhatsApp.")}</p>
+                  </div>
+                )}
+
                 <div id="sec-matchs" style={{ scrollMarginTop: 100, marginTop: 28 }}>
                   <h2 style={h2}>{iAmAlumni ? tr(`Ils partent à ${city}`, `Heading to ${city}`) : tr("Tes matchs", "Your matches")}</h2>
                 <p style={lead}>
@@ -315,7 +343,20 @@ export default function Dashboard({ T, me, matches, secondMatches = [], alumni =
                   const row = { margin: "0 0 8px", fontSize: 14, color: T.text, lineHeight: 1.5, overflowWrap: "anywhere" };
                   return (
                     <div>
-                      <p style={{ ...row, fontWeight: 500 }}>{me.firstName} {me.lastName}</p>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+                        <Avatar name={`${me.firstName} ${me.lastName}`} photo={me.photo} size={52} />
+                        <div style={{ minWidth: 0 }}>
+                          <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: T.text }}>{me.firstName} {me.lastName}</p>
+                          {me.linkedin
+                            ? <a href={me.linkedin} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "#0A66C2" }}>{tr("Mon LinkedIn", "My LinkedIn")}</a>
+                            : <button onClick={() => { setEditing(true); setSaved(false); }} style={{ ...textBtn, fontSize: 13, color: "#0A66C2" }}>+ {tr("Ajouter mon LinkedIn", "Add my LinkedIn")}</button>}
+                        </div>
+                      </div>
+                      {me.linkedinLogin && !me.photo && (
+                        <a href="/api/map-visibility?linkedin=start" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, margin: "0 0 12px", padding: "9px 12px", background: "#0A66C2", color: "#fff", borderRadius: T.radius, fontSize: 14, fontWeight: 500, textDecoration: "none" }}>
+                          {tr("Connecter LinkedIn pour ma photo", "Connect LinkedIn for my photo")}
+                        </a>
+                      )}
                       <p style={row}><span style={{ color: T.muted }}>WhatsApp · </span>{me.whatsapp || "—"}</p>
                       <p style={row}><span style={{ color: T.muted }}>{TRIP[mt]} · </span>{md.school}, {cityName(md.city)}
                         <span style={{ color: T.muted }}> · {mt !== "exchange" && me.semester === "double" ? tr("Année complète", "Full year") : (me.semester === "double" ? tr("Double diplôme", "Double degree") : me.semester === "spring" ? "Spring" : "Fall")}</span></p>
@@ -352,11 +393,7 @@ export default function Dashboard({ T, me, matches, secondMatches = [], alumni =
                     <input type="checkbox" checked={showFullName} disabled={mapBusy || !showOnMap} onChange={e => saveMap({ fullName: e.target.checked })} style={{ width: 17, height: 17, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
                     <span>{tr("Nom complet", "Full name")} <span style={{ color: T.muted }}>({showFullName ? fullName : initialName})</span></span>
                   </label>
-                  <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: T.text, cursor: mapBusy ? "default" : "pointer" }}>
-                    <input type="checkbox" checked={me.contactAll === true} disabled={mapBusy} onChange={e => saveMap({ contactAll: e.target.checked })} style={{ width: 17, height: 17, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
-                    {tr("WhatsApp visible par tous les inscrits", "WhatsApp visible to everyone signed up")}
-                  </label>
-                  <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: T.text, cursor: mapBusy ? "default" : "pointer" }}>
+                                    <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: T.text, cursor: mapBusy ? "default" : "pointer" }}>
                     <input type="checkbox" checked={me.alumniOk === true} disabled={mapBusy} onChange={e => saveMap({ alumniOk: e.target.checked })} style={{ width: 17, height: 17, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
                     {tr("Rester ancien après mon séjour", "Stay as alumni after my stay")}
                   </label>

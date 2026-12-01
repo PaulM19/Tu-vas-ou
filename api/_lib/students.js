@@ -40,13 +40,17 @@ export function shape(row) {
     destination: { school: row.school, city: row.city, country: row.country },
     academicYear: Number(row.academic_year) || currentAcademicYear(),
     alumni: isAlumni(row),
+    linkedin: row.linkedin_url || null,
+    photo: row.photo_url || null,
   };
 }
 
 // Version de l'étudiant connecté, avec ses réglages
 export function shapeMe(row) {
   return { ...shape(row), showOnMap: row.show_on_map !== false, showFullName: row.show_full_name === true,
-           alumniOk: row.alumni_ok === true, stayEnded: isEnded(row), contactAll: row.contact_all === true };
+           alumniOk: row.alumni_ok === true, stayEnded: isEnded(row),
+           // Le bouton « Connecter mon LinkedIn » n'apparaît que si l'appli LinkedIn est configurée dans Vercel
+           linkedinLogin: !!(process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_SECRET) };
 }
 
 const same = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
@@ -174,6 +178,13 @@ export async function geocode(city, country) {
   } catch {
     return null;
   }
+}
+
+// Lien LinkedIn saisi par l'étudiant : on n'accepte qu'un profil linkedin.com/in/…, renvoyé sous forme propre
+export function cleanLinkedin(v) {
+  if (v == null || String(v).trim() === "") return "";
+  const m = String(v).trim().match(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([A-Za-z0-9\-_%.]{2,100})\/?(?:[?#].*)?$/i);
+  return m ? `https://www.linkedin.com/in/${m[1]}` : null;
 }
 
 // Vérifie la destination envoyée par le navigateur. Renvoie un message d'erreur, ou null si tout va bien.

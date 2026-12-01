@@ -31,5 +31,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/auth/linkedin",
+      "destination": "/api/map-visibility?linkedin=callback"
+    }
   ]
 }

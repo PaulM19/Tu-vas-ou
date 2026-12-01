@@ -1,5 +1,5 @@
 import { requireUser } from "./_lib/auth.js";
-import { sbFetch, loadMe, geocode, checkDestination } from "./_lib/students.js";
+import { sbFetch, loadMe, geocode, checkDestination, cleanLinkedin } from "./_lib/students.js";
 import { localize } from "./_lib/i18n.js";
 
 // Modifie le profil de l'étudiant connecté. L'email ne change pas : il vient du jeton de session.
@@ -41,6 +41,9 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Informations invalides." });
   }
 
+  const linkedin = cleanLinkedin(req.body?.linkedin);
+  if (linkedin === null) return res.status(400).json({ error: "Lien LinkedIn invalide." });
+
   const row = {
     first_name: firstName.trim(),
     last_name: lastName.trim(),
@@ -52,14 +55,20 @@ export default async function handler(req, res) {
     looking_for: Array.isArray(lookingFor) && lookingFor.length ? lookingFor.join(",") : null,
   };
   const coords = tripType === "exchange" ? null : await geocode(row.city, row.country);
-  const extra = { trip_type: tripType, lat: coords?.lat ?? null, lng: coords?.lng ?? null };
+  const extra = { trip_type: tripType, lat: coords?.lat ?? null, lng: coords?.lng ?? null, linkedin_url: linkedin || null };
 
   const patch = body => sbFetch(`students?email=eq.${encodeURIComponent(cleanEmail)}`, {
     method: "PATCH", prefer: "return=representation", body: JSON.stringify(body),
   });
   let { ok, data } = await patch({ ...row, ...extra });
+  const missing = () => !ok && (data?.code === "PGRST204" || data?.code === "42703");
+  // Colonne LinkedIn pas encore créée (supabase/linkedin.sql) : on enregistre le reste
+  if (missing()) {
+    const { linkedin_url, ...noLinkedin } = extra;
+    ({ ok, data } = await patch({ ...row, ...noLinkedin }));
+  }
   // Colonnes trip_type / lat / lng pas encore créées (voir supabase/trip-type.sql)
-  if (!ok && (data?.code === "PGRST204" || data?.code === "42703")) {
+  if (missing()) {
     if (tripType !== "exchange") {
       return res.status(503).json({ error: "Les profils stage et freemover ne sont pas encore ouverts. Réessaie bientôt." });
     }

@@ -36,7 +36,7 @@ export function verifyChoice(token) {
   } catch { return null; }
 }
 
-async function sendEmail(to, subject, html) {
+export async function sendEmail(to, subject, html) {
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": process.env.BREVO_API_KEY, "Content-Type": "application/json" },

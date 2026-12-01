@@ -41,6 +41,9 @@ const EN = {
   "Choisis ta destination dans la liste.": "Pick your destination from the list.",
   "Non connecté.": "Not logged in.",
   "Année invalide.": "Invalid year.",
+  "Lien LinkedIn invalide.": "Invalid LinkedIn link.",
+  "Trop de demandes en attente.": "Too many pending requests.",
+  "Impossible d'envoyer la demande. Réessaie.": "Couldn't send the request. Try again.",
 };
 
 export const wantsEnglish = req => String(req.headers?.["x-lang"] || "").toLowerCase() === "en";

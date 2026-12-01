@@ -2,14 +2,19 @@ import { requireUser } from "./_lib/auth.js";
 import { isDemo, DEMO_EMAIL, fakeMatches } from "./_lib/demo.js";
 import { isYearOver } from "./_lib/alumni.js";
 import { sbFetch, isMatch } from "./_lib/students.js";
+import { connectionsOf, statusWith, requestConnection, answerConnection, incomingRequests } from "./_lib/connections.js";
 import { localize } from "./_lib/i18n.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
 // Qui part dans chaque ville (carte + annuaire). Réservé aux étudiants connectés (email emlyon vérifié).
 // Renvoie le prénom, l'initiale du nom (ou le nom complet si l'étudiant l'a accepté), l'école et le semestre.
-// Le numéro WhatsApp n'est renvoyé qu'aux étudiants INSCRITS, et seulement si la personne l'a accepté
-// (contact_all, « WhatsApp visible par tous les inscrits ») ou si c'est un de leurs matchs. Jamais d'email.
+// Le numéro WhatsApp n'est renvoyé qu'aux étudiants INSCRITS, et seulement pour leurs matchs (même destination)
+// ou les personnes qui ont accepté leur demande de connexion. Jamais d'email.
+// Actions (même route, car l'offre gratuite de Vercel limite à 12 fonctions) :
+//   { action: "request", to: <id> }            demander à se connecter
+//   { action: "answer", from: <id>, accept }   accepter / refuser une demande reçue
+//   { action: "requests" }                     demandes reçues en attente
 export default async function handler(req, res) {
   localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
@@ -41,8 +46,21 @@ export default async function handler(req, res) {
   const { data: meRows } = await sbFetch(`students?select=*&email=eq.${encodeURIComponent(cleanEmail)}&limit=1`);
   const viewer = Array.isArray(meRows) ? meRows[0] : null;
 
-  const cols = "select=email,first_name,last_name,school,city,country,semester,whatsapp";
-  let r = await get(`${cols},show_full_name,trip_type,academic_year,contact_all&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
+  const action = req.body?.action;
+  if (action) {
+    if (!viewer) return res.status(403).json({ error: "Inscription introuvable." });
+    let out;
+    if (action === "request") out = await requestConnection(viewer, req.body.to);
+    else if (action === "answer") out = await answerConnection(viewer, req.body.from, req.body.accept === true);
+    else if (action === "requests") out = { requests: await incomingRequests(cleanEmail) };
+    else out = { error: "Choix invalide." };
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.status(out.error ? 400 : 200).json(out);
+  }
+  const conns = viewer ? await connectionsOf(cleanEmail) : [];
+
+  const cols = "select=id,email,first_name,last_name,school,city,country,semester,whatsapp";
+  let r = await get(`${cols},show_full_name,trip_type,academic_year,linkedin_url,photo_url&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
   if (!r.ok) r = await get(`${cols},show_full_name,trip_type,academic_year&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
   if (!r.ok) r = await get(`${cols},show_full_name,trip_type&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
   if (!r.ok) r = await get(`${cols},show_full_name&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
@@ -73,9 +91,15 @@ export default async function handler(req, res) {
     if (!byCity[k]) byCity[k] = { city: s.city, country: s.country, people: [] };
     const last = (s.last_name || "").trim();
     const isMe = (s.email || "").toLowerCase() === cleanEmail;
-    const canContact = !!viewer && !isMe && !!s.whatsapp && (s.contact_all === true || isMatch(viewer, s));
+    // Lien avec l'étudiant connecté : match (même destination), connexion acceptée, demande en cours ou rien
+    const link = !viewer || isMe ? "none" : isMatch(viewer, s) ? "match" : statusWith(conns, cleanEmail, s.email);
+    const canContact = !!s.whatsapp && (link === "match" || link === "connected");
     byCity[k].people.push({
+      uid: viewer && !isMe ? s.id : null,
+      link,
       whatsapp: canContact ? s.whatsapp : null,
+      linkedin: viewer ? s.linkedin_url || null : null,
+      photo: viewer ? s.photo_url || null : null,
       name: `${(s.first_name || "").trim()}${!last ? "" : s.show_full_name === true ? ` ${last}` : ` ${last[0].toUpperCase()}.`}`,
       school: s.school,
       semester: s.semester,
