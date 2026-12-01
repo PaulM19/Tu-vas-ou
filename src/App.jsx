@@ -736,7 +736,7 @@ export default function App() {
   async function verifyCode() {
         setLoading(true); setVerifError("");
         try {
-                const res = await fetch("/api/verify-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: form.email, code: verifCode }) });
+                const res = await fetch("/api/verify-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: form.email, code: verifCode, purpose: "register" }) });
                 const data = await res.json();
                 if (!res.ok) { setVerifError(data.error); setLoading(false); return; }
                 setToken(data.token); saveToken(data.token);

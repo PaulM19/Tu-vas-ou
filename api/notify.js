@@ -1,5 +1,6 @@
 import { requireUser, escapeHtml } from "./_lib/auth.js";
 import { findMatchRows } from "./_lib/students.js";
+import { isDemo } from "./_lib/demo.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -48,6 +49,8 @@ export default async function handler(req, res) {
   // un email arbitraire ou d'injecter du HTML via cette route.
   const email = requireUser(req, res);
   if (!email) return;
+  // Compte démo : on ne prévient jamais de vrais étudiants
+  if (isDemo(email)) return res.status(200).json({ ok: true, demo: true });
   const meRows = await sbGet(`students?select=*&email=eq.${encodeURIComponent(email)}&limit=1`);
   if (!meRows.length) return res.status(404).json({ error: "Inscription introuvable." });
   const newStudent = shape(meRows[0]);

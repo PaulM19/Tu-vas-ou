@@ -1,6 +1,8 @@
 // Outils partagés par les routes qui lisent ou écrivent les étudiants.
 // Le dossier _lib n'est pas exposé comme route par Vercel.
 
+import { isDemo, NOT_DEMO, fakeMatches } from "./demo.js";
+
 export const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
 // Types de départ : échange dans une université partenaire, freemover (université hors accords), stage.
@@ -58,8 +60,8 @@ export function isMatch(a, b) {
 export async function findMatchRows(me) {
   const enc = encodeURIComponent;
   const [bySchool, byCity] = await Promise.all([
-    sbFetch(`students?select=*&school=eq.${enc(me.school)}&order=created_at.asc`),
-    me.city ? sbFetch(`students?select=*&city=eq.${enc(me.city)}&country=eq.${enc(me.country || "")}&order=created_at.asc`) : { data: [] },
+    sbFetch(`students?select=*&school=eq.${enc(me.school)}&${NOT_DEMO}&order=created_at.asc`),
+    me.city ? sbFetch(`students?select=*&city=eq.${enc(me.city)}&country=eq.${enc(me.country || "")}&${NOT_DEMO}&order=created_at.asc`) : { data: [] },
   ]);
   const seen = new Map();
   for (const r of [...(bySchool.data || []), ...(byCity.data || [])]) seen.set(r.id, r);
@@ -94,8 +96,8 @@ export async function getExtraTrip(email) {
 async function findExtraMatchRows(me) {
   const enc = encodeURIComponent;
   const [bySchool, byCity] = await Promise.all([
-    sbFetch(`extra_trips?select=*&school=eq.${enc(me.school)}`),
-    me.city ? sbFetch(`extra_trips?select=*&city=eq.${enc(me.city)}&country=eq.${enc(me.country || "")}`) : { data: [] },
+    sbFetch(`extra_trips?select=*&school=eq.${enc(me.school)}&${NOT_DEMO}`),
+    me.city ? sbFetch(`extra_trips?select=*&city=eq.${enc(me.city)}&country=eq.${enc(me.country || "")}&${NOT_DEMO}`) : { data: [] },
   ]);
   const trips = new Map();
   for (const t of [...(Array.isArray(bySchool.data) ? bySchool.data : []), ...(Array.isArray(byCity.data) ? byCity.data : [])]) trips.set(t.id, t);
@@ -113,6 +115,8 @@ async function findExtraMatchRows(me) {
 // Matchs pour un départ donné : profils principaux + départs supplémentaires des autres.
 // Un même étudiant n'apparaît qu'une fois.
 async function matchesForTrip(meTrip) {
+  // Compte démo : uniquement des matchs fictifs
+  if (isDemo(meTrip.email)) return fakeMatches(meTrip, String(meTrip.id));
   const [main, extra] = await Promise.all([findMatchRows(meTrip), findExtraMatchRows(meTrip)]);
   const seen = new Set(), out = [];
   for (const r of [...main, ...extra]) {

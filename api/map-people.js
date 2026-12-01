@@ -1,4 +1,5 @@
 import { requireUser } from "./_lib/auth.js";
+import { isDemo, DEMO_EMAIL, fakeMatches } from "./_lib/demo.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -11,23 +12,38 @@ export default async function handler(req, res) {
   const cleanEmail = requireUser(req, res);
   if (!cleanEmail) return;
 
+  // Compte démo : pas de vrais noms pendant une démo, seulement les matchs fictifs dans sa ville
+  if (isDemo(cleanEmail)) {
+    const people = [];
+    const me = await fetch(`${SUPABASE_URL}/rest/v1/students?select=*&email=eq.${encodeURIComponent(DEMO_EMAIL)}&limit=1`, {
+      headers: { apikey: process.env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}` },
+    }).then(r => (r.ok ? r.json() : [])).catch(() => []);
+    const row = me[0];
+    if (row?.city) {
+      for (const m of fakeMatches(row)) people.push({ name: `${m.firstName} ${m.lastName[0]}.`, school: m.destination.school, semester: m.semester, tripType: m.tripType, me: false });
+      people.push({ name: `${row.first_name} ${(row.last_name || " ")[0].toUpperCase()}.`, school: row.school, semester: row.semester, tripType: row.trip_type || "exchange", me: true });
+    }
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.status(200).json({ cities: row?.city ? [{ city: row.city, country: row.country, people }] : [] });
+  }
+
   const key = process.env.SUPABASE_SERVICE_KEY;
   const get = query => fetch(`${SUPABASE_URL}/rest/v1/students?${query}`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
   });
 
   const cols = "select=email,first_name,last_name,school,city,country,semester";
-  let r = await get(`${cols},show_full_name,trip_type&show_on_map=eq.true&order=first_name.asc`);
-  if (!r.ok) r = await get(`${cols},show_full_name&show_on_map=eq.true&order=first_name.asc`);
+  let r = await get(`${cols},show_full_name,trip_type&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
+  if (!r.ok) r = await get(`${cols},show_full_name&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
   // Colonnes pas encore créées (voir supabase/show-on-map.sql) : tout le monde visible, avec l'initiale seulement.
   if (!r.ok) {
     console.log("map-people: show_on_map indisponible, liste complète utilisée.", r.status);
-    r = await get(`${cols}&order=first_name.asc`);
+    r = await get(`${cols}&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
   }
   if (!r.ok) return res.status(500).json({ error: "Impossible de charger la liste." });
   const rows = await r.json();
   // Seconds départs : même personne, autre ville (seulement si elle est visible sur la carte)
-  const r2 = await fetch(`${SUPABASE_URL}/rest/v1/extra_trips?select=email,trip_type,school,city,country,semester`, {
+  const r2 = await fetch(`${SUPABASE_URL}/rest/v1/extra_trips?select=email,trip_type,school,city,country,semester&email=neq.demo%40edu.em-lyon.com`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
   }).catch(() => null);
   if (r2?.ok) {

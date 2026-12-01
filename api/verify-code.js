@@ -1,4 +1,5 @@
 import { signSession, safeEqual, setSessionCookie } from "./_lib/auth.js";
+import { isDemo } from "./_lib/demo.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -59,6 +60,12 @@ export default async function handler(req, res) {
 
   // Code valide — supprimer
   await sbFetch(`verification_codes?email=eq.${encodeURIComponent(cleanEmail)}`, { method: "DELETE" });
+
+  // Compte démo + inscription : on repart de zéro pour refaire tout le parcours
+  if (isDemo(cleanEmail) && req.body?.purpose === "register") {
+    await sbFetch(`extra_trips?email=eq.${encodeURIComponent(cleanEmail)}`, { method: "DELETE" });
+    await sbFetch(`students?email=eq.${encodeURIComponent(cleanEmail)}`, { method: "DELETE" });
+  }
   const token = signSession(cleanEmail);
   setSessionCookie(res, token);
   return res.status(200).json({ ok: true, verified: true, token });

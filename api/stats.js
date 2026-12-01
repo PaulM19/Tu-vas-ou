@@ -23,21 +23,21 @@ const { school, city, country } = req.query;
 // Aperçu à l'inscription pour un stage / freemover : combien d'étudiants dans cette ville
 if (!school && city) {
   const { data } = await sbFetch(
-    `students?select=first_name&city=eq.${encodeURIComponent(city)}&country=eq.${encodeURIComponent(country || "")}`
+    `students?select=first_name&email=neq.demo%40edu.em-lyon.com&city=eq.${encodeURIComponent(city)}&country=eq.${encodeURIComponent(country || "")}`
     );
   return res.status(200).json({ count: (data || []).length, initials: [] });
 }
 
 if (school) {
   const { data } = await sbFetch(
-    `students?select=first_name,last_name&school=eq.${encodeURIComponent(school)}&is_seeded=eq.false&order=created_at.asc`
+    `students?select=first_name,last_name&email=neq.demo%40edu.em-lyon.com&school=eq.${encodeURIComponent(school)}&is_seeded=eq.false&order=created_at.asc`
     );
   const rows = data || [];
   const initials = rows.slice(0, 5).map(s => ((s.first_name?.[0] || "") + (s.last_name?.[0] || "")).toUpperCase());
   return res.status(200).json({ count: rows.length, initials });
 }
 
-const { data } = await sbFetch(`students?select=country`);
+const { data } = await sbFetch(`students?select=country&email=neq.demo%40edu.em-lyon.com`);
   const rows = data || [];
   const total = rows.length;
   const countries = new Set(rows.map(r => r.country)).size;

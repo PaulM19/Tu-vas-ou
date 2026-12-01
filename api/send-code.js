@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { isDemo, DEMO_CODE } from "./_lib/demo.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -50,6 +51,16 @@ export default async function handler(req, res) {
   }
 
   const cleanEmail = email.toLowerCase().trim();
+
+  // Compte démo : code fixe, aucun email envoyé
+  if (isDemo(cleanEmail)) {
+    await sbFetch(`verification_codes?email=eq.${encodeURIComponent(cleanEmail)}`, { method: "DELETE" });
+    await sbFetch("verification_codes", {
+      method: "POST", prefer: "return=minimal",
+      body: JSON.stringify({ email: cleanEmail, code: DEMO_CODE, expires_at: new Date(Date.now() + 3600000).toISOString() }),
+    });
+    return res.status(200).json({ ok: true, demo: true });
+  }
 
   try {
     const { data: existing } = await sbFetch(
