@@ -925,47 +925,54 @@ export default function App() {
               <div>
                 <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px" }}>emlyon GBBA · {tr("Promo 2026–2027", "Class of 2026–2027")}</p>
                 <h1 style={{ fontFamily: T.serif, fontSize: "clamp(36px, 5.5vw, 52px)", fontWeight: 600, color: T.text, margin: "0 0 20px", lineHeight: 1.1, letterSpacing: "-0.8px" }}>
-                  {tr("Tu pars où en échange ?", "Where are you going abroad?")}
+                  {tr("Tu pars où en échange\u00a0?", "Where are you going abroad?")}
                 </h1>
                 <p style={{ fontSize: 18, color: T.muted, margin: "0 0 28px", lineHeight: 1.6, maxWidth: 440 }}>
-                  {tr("Retrouve les étudiants emlyon qui partent au même endroit que toi, en échange ou en stage.", "Find the emlyon students going to the same place as you, on exchange or for an internship.")}
+                  {tr("Trouve les étudiants emlyon qui partent au même endroit que toi.", "Find the emlyon students going to the same place as you.")}
                 </p>
-                <div style={{ maxWidth: 460 }}>
-                  <label style={{ display: "block", fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 8px" }}>{tr("Tape ta destination", "Type your destination")}</label>
-                  <DestSearch value={homeQuery} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
-                  {pick ? (
-                    <div className="tpo-fade" style={{ marginTop: 14, padding: "20px 20px 18px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg, background: T.bgCard }}>
-                      {pick.cityCount > 0 ? (
-                        <>
-                          <div style={{ display: "flex", marginBottom: 12 }}>
-                            {avatars.map((ini, i) => (
-                              <span key={i} aria-hidden="true" style={{ width: 34, height: 34, marginLeft: i ? -8 : 0, borderRadius: "50%", background: T.navy, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, filter: "blur(2.5px)", border: "2px solid #fff" }}>{ini}</span>
-                            ))}
-                          </div>
-                          <p style={{ margin: 0, fontSize: 16, color: T.text, lineHeight: 1.5 }}>
-                            {tr(<><strong style={{ fontWeight: 600 }}>{pick.cityCount} étudiant{pick.cityCount > 1 ? "s" : ""} emlyon</strong> {pick.cityCount > 1 ? "partent" : "part"} à {pick.dest.city}</>,
-                                <><strong style={{ fontWeight: 600 }}>{pick.cityCount} emlyon student{pick.cityCount > 1 ? "s" : ""}</strong> {pick.cityCount > 1 ? "are" : "is"} going to {cityName(pick.dest.city)}</>)}
-                          </p>
-                          {pick.dest.school && pick.schoolCount > 0 && <p style={{ margin: "2px 0 0", fontSize: 14, color: T.muted }}>{tr(`dont ${pick.schoolCount} à ${pick.dest.school}`, `including ${pick.schoolCount} at ${pick.dest.school}`)}</p>}
-                        </>
-                      ) : (
-                        <p style={{ margin: 0, fontSize: 16, color: T.text, lineHeight: 1.5 }}>{tr(`Personne n'est encore inscrit à ${pick.dest.city}. Sois le premier : on te prévient dès que quelqu'un te rejoint.`, `Nobody has signed up for ${cityName(pick.dest.city)} yet. Be the first: we'll let you know as soon as someone joins.`)}</p>
-                      )}
-                      <button onClick={() => startRegister(pick.dest)} style={{ ...btnPrimary(), marginTop: 16 }}>
-                        {pick.cityCount > 0 ? tr("Voir qui part", "See who's going") : tr("M'inscrire", "Sign me up")}
-                      </button>
-                      <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint, textAlign: "center" }}>{tr("1 minute, avec ton adresse emlyon", "1 minute, with your emlyon email")}</p>
-                    </div>
-                  ) : (
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, marginTop: 18 }}>
-                      <button onClick={() => go("register")} style={{ ...btnPrimary(), width: "auto", padding: "14px 28px" }}>{tr("Trouver mes matchs", "Find my matches")}</button>
-                      <button onClick={() => go("lookup")} style={{ background: "none", border: "none", padding: 0, fontSize: 15, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 4 }}>
-                        {tr("J'ai déjà un compte", "I already have an account")}
-                      </button>
-                    </div>
-                  )}
+
+                {/* Comment ça marche, en 3 étapes */}
+                <ol style={{ listStyle: "none", padding: 0, margin: "0 0 28px", display: "flex", flexDirection: "column", gap: 12, maxWidth: 460 }}>
+                  {[
+                    [tr("Inscris-toi avec ton email emlyon", "Sign up with your emlyon email"), tr("Tu reçois un code, pas de mot de passe.", "You get a code, no password.")],
+                    [tr("Indique où tu pars", "Say where you're going"), tr("Échange, freemover ou stage.", "Exchange, freemover or internship.")],
+                    [tr("Contacte tes matchs sur WhatsApp", "Message your matches on WhatsApp"), tr("Les étudiants qui partent au même endroit.", "The students going to the same place.")],
+                  ].map(([title, sub], i) => (
+                    <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+                      <span aria-hidden="true" style={{ flexShrink: 0, width: 28, height: 28, borderRadius: "50%", background: T.navySoft, color: T.navy, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 600 }}>{i + 1}</span>
+                      <span>
+                        <span style={{ display: "block", fontSize: 16, fontWeight: 500, color: T.text }}>{title}</span>
+                        <span style={{ display: "block", fontSize: 14, color: T.muted, marginTop: 1 }}>{sub}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+
+                {/* Ville touchée sur le globe : petit aperçu */}
+                {pick && (
+                  <p className="tpo-fade" style={{ margin: "0 0 16px", maxWidth: 460, padding: "12px 16px", background: T.bgSoft, borderRadius: T.radius, fontSize: 15, color: T.text, lineHeight: 1.5 }}>
+                    {pick.cityCount > 0
+                      ? tr(<><strong style={{ fontWeight: 600 }}>{pick.cityCount} étudiant{pick.cityCount > 1 ? "s" : ""} emlyon</strong> {pick.cityCount > 1 ? "partent" : "part"} à {pick.dest.city}. Inscris-toi pour voir qui.</>,
+                           <><strong style={{ fontWeight: 600 }}>{pick.cityCount} emlyon student{pick.cityCount > 1 ? "s" : ""}</strong> {pick.cityCount > 1 ? "are" : "is"} going to {cityName(pick.dest.city)}. Sign up to see who.</>)
+                      : tr(`Personne n'est encore inscrit à ${pick.dest.city}. Sois le premier !`, `Nobody has signed up for ${cityName(pick.dest.city)} yet. Be the first!`)}
+                  </p>
+                )}
+
+                {/* Les deux seules actions : s'inscrire ou se connecter */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: 12, maxWidth: 460 }}>
+                  <button onClick={() => (pick?.dest?.school ? startRegister(pick.dest) : go("register"))}
+                          style={{ ...btnPrimary(), padding: "14px 18px", textAlign: "left" }}>
+                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je m'inscris", "Sign up")}</span>
+                    <span style={{ display: "block", fontSize: 13, fontWeight: 400, opacity: 0.85, marginTop: 2 }}>{tr("C'est ma première visite", "It's my first visit")}</span>
+                  </button>
+                  <button onClick={() => go("lookup")}
+                          style={{ ...btnSecondary, padding: "13px 18px", textAlign: "left", borderColor: T.navy }}>
+                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je me connecte", "Log in")}</span>
+                    <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: T.muted, marginTop: 2 }}>{tr("Je suis déjà inscrit", "I've already signed up")}</span>
+                  </button>
                 </div>
-                <p style={{ fontSize: 14, color: T.faint, margin: "28px 0 0" }}>
+                <p style={{ fontSize: 13, color: T.faint, margin: "12px 0 0" }}>{tr("1 minute · gratuit · réservé aux étudiants emlyon", "1 minute · free · emlyon students only")}</p>
+                <p style={{ fontSize: 14, color: T.muted, margin: "24px 0 0" }}>
                   {stats && typeof stats.total === "number" ? tr(`${stats.total} étudiants inscrits · ${stats.countries} pays`, `${stats.total} students signed up · ${stats.countries} countries`) : " "}
                 </p>
               </div>

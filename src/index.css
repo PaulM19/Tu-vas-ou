@@ -12,7 +12,7 @@ button:disabled{cursor:not-allowed}
 .tpo-fade{animation:tpo-fade .25s ease both}
 
 /* Accueil : une colonne sur mobile, deux sur ordinateur */
-.tpo-hero{display:grid;grid-template-columns:1fr;gap:48px;align-items:center}
+.tpo-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:48px;align-items:center}
 @media(min-width:900px){.tpo-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:72px}}
 
 /* Mon espace : menu en haut sur mobile, colonne à gauche sur ordinateur */
