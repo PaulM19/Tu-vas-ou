@@ -58,9 +58,9 @@ function readCookie(req) {
 // Renvoie l'email de l'utilisateur connecté, ou répond 401 et renvoie null.
 // Le jeton vient de l'en-tête Authorization, ou à défaut du cookie de session.
 export function requireUser(req, res) {
+  // Jeton de l'appareil d'abord ; s'il est absent ou périmé, le cookie de session prend le relais
   const header = req.headers.authorization || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : readCookie(req);
-  const session = verifySession(token);
+  const session = (header.startsWith("Bearer ") && verifySession(header.slice(7))) || verifySession(readCookie(req));
   if (!session) {
     res.status(401).json({ error: "Session expirée. Reconnecte-toi avec ton email." });
     return null;
