@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import WorldMap, { HomeGlobe } from "./WorldMap";
-import { ShareBar, SITE_URL, destinationMessage } from "./share";
+import { ShareBar, SITE_URL, destinationMessage, waButton, WhatsAppIcon } from "./share";
 import { avatarColor } from "./avatar";
 import Dashboard, { DestinationBanner, departProgress } from "./Dashboard";
 const DOMAIN = "@edu.em-lyon.com";
@@ -551,8 +551,10 @@ function StudentCard({ student, isNew = false }) {
             </div>
             {contact && (
               <a href={contact.href} {...(contact.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                 style={{ flexShrink: 0, padding: "8px 14px", border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 14, fontWeight: 500, color: T.text, textDecoration: "none", background: T.bgCard }}>
-                {contact.label}
+                 style={contact.ext
+                   ? { ...waButton, flexShrink: 0, padding: "8px 14px", borderRadius: T.radius, fontSize: 14 }
+                   : { flexShrink: 0, padding: "8px 14px", border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 14, fontWeight: 500, color: T.text, textDecoration: "none", background: T.bgCard }}>
+                {contact.ext && <WhatsAppIcon size={16} />}{contact.label}
               </a>
             )}
           </div>

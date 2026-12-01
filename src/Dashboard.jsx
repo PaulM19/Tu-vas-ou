@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CITY_PHOTOS } from "./cityPhotos";
 import { MapPreview } from "./WorldMap";
 import { avatarColor } from "./avatar";
+import { waButton, WhatsAppIcon } from "./share";
 
 // Espace personnel de l'étudiant connecté : un seul endroit, simple et lisible,
 // pour retrouver sa destination, ses matchs, sa préparation et son profil.
@@ -269,8 +270,8 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
                         const first = curMatches.find(m => m.whatsapp);
                         return first ? (
                           <a href={`https://wa.me/${first.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(`Salut ${first.firstName} ! Je t'ai trouvé sur Tu pars où ?, je suis aussi à ${dest.city}.`)}`} target="_blank" rel="noopener noreferrer"
-                             style={{ padding: "11px 18px", background: T.accent, color: "#fff", borderRadius: T.radius, fontSize: 14, fontWeight: 500, textDecoration: "none", whiteSpace: "nowrap" }}>
-                            Dire bonjour à {first.firstName}
+                             style={{ ...waButton, padding: "11px 18px", borderRadius: T.radius, fontSize: 14 }}>
+                            <WhatsAppIcon size={16} /> Dire bonjour à {first.firstName}
                           </a>
                         ) : (
                           <button onClick={() => scrollTo("matchs")} style={{ padding: "11px 18px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>Voir mes matchs</button>
