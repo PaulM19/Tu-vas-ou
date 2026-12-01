@@ -8,7 +8,10 @@ import { tr, getLang, cityName, countryName, cityEn, inCountry as inCountryLabel
 // pour retrouver sa destination, ses matchs, sa préparation et son profil.
 
 // Début approximatif de chaque semestre (promo 2026–2027), au mois près
-const SEM_START = { fall: new Date(2026, 8, 1), double: new Date(2026, 8, 1), spring: new Date(2027, 0, 1) };
+// Début et fin de chaque séjour, selon l'année académique (2026 = 2026–2027), au mois près
+const semStart = (semester, y = 2026) => ({ fall: new Date(y, 8, 1), double: new Date(y, 8, 1), spring: new Date(y + 1, 0, 1) }[semester] || null);
+const semEnd = (semester, y = 2026) => (semester === "fall" ? new Date(y + 1, 0, 1) : new Date(y + 1, 6, 1));
+export const yearLabel = y => `${y}–${String(y + 1).slice(2)}`;
 const MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const monthName = m => (getLang() === "en" ? MONTHS_EN : MONTHS_FR)[m];
@@ -38,9 +41,10 @@ const checkLabel = k => tr(...CHECK_TEXT[k]);
 const SECTION_IDS = ["apercu", "matchs", "depart", "profil"];
 const sections = () => [["apercu", tr("Aperçu", "Overview")], ["matchs", tr("Mes matchs", "My matches")], ["depart", tr("Mon départ", "My departure")], ["profil", tr("Mon profil", "My profile")]];
 
-function departure(semester, tripType = "exchange", now = new Date()) {
-    const start = SEM_START[semester];
+function departure(semester, tripType = "exchange", year = 2026, now = new Date()) {
+    const start = semStart(semester, year);
     if (!start) return null;
+    if (now >= semEnd(semester, year)) return tr(`Ancien · ${yearLabel(year)}`, `Alumni · ${yearLabel(year)}`);
     const label = `${monthName(start.getMonth())} ${start.getFullYear()}`;
     const word = tripType === "internship" ? tr("En stage", "On internship") : tr("En échange", "On exchange");
     if (now >= start) return tr(`${word} depuis ${label}`, `${word} since ${label}`);
@@ -49,9 +53,9 @@ function departure(semester, tripType = "exchange", now = new Date()) {
 }
 
 // Chiffre « temps » affiché dans la bannière : jours sur place, ou compte à rebours
-function timeStat(semester, now = new Date()) {
-    const start = SEM_START[semester];
-    if (!start) return null;
+function timeStat(semester, year = 2026, now = new Date()) {
+    const start = semStart(semester, year);
+    if (!start || now >= semEnd(semester, year)) return null;
     const days = Math.round((now - start) / 864e5);
     if (days >= 0) return { value: tr(`J+${days + 1}`, `Day ${days + 1}`), label: tr("sur place", "abroad") };
     const w = Math.max(1, Math.round(-days / 7));
@@ -79,7 +83,7 @@ export function DestinationBanner({ T, me, trip: tripData = null, stats = null, 
             <p style={{ margin: "0 0 10px", fontSize: 13, letterSpacing: "0.4px", textTransform: "uppercase", color: "rgba(255,255,255,0.7)" }}>{trip === "internship" ? tr("Ton stage", "Your internship") : trip === "freemover" ? tr("Ta destination · Freemover", "Your destination · Freemover") : tr("Ta destination", "Your destination")}</p>
             <p style={{ margin: "0 0 6px", fontFamily: T.serif, fontWeight: 600, fontSize: compact ? 28 : "clamp(34px, 6vw, 48px)", lineHeight: 1.1, textShadow: "0 1px 12px rgba(0,25,49,0.4)" }}>{cityName(dest.city)}</p>
             <p style={{ margin: "0 0 20px", fontSize: 15, color: "rgba(255,255,255,0.85)" }}>{dest.school}, {countryName(dest.country)}</p>
-            <p style={{ margin: 0, fontSize: 14, color: T.gold }}>{departure(t.semester, trip)}</p>
+            <p style={{ margin: 0, fontSize: 14, color: T.gold }}>{departure(t.semester, trip, t.academicYear || me.academicYear || 2026)}</p>
             {stats && stats.length > 0 && (
               <div style={{ marginTop: "auto", paddingTop: compact ? 18 : 28, display: "flex", flexWrap: "wrap", gap: "clamp(20px, 5vw, 44px)" }}>
                 {stats.map(([value, label, onClick]) => {
@@ -109,11 +113,11 @@ export function departProgress(me) {
     return { done: CHECKLIST.filter(([k]) => c[k]).length, total: CHECKLIST.length };
 }
 
-export default function Dashboard({ T, me, matches, secondMatches = [], StudentCard, ShareBar, ProfileForm, TripForm, shareProps, go, onLogout, onDelete, onSaveProfile, onSaveSecondTrip, onMapSettings, initialSection = null }) {
+export default function Dashboard({ T, me, matches, secondMatches = [], alumni = [], secondAlumni = [], StudentCard, ShareBar, ProfileForm, TripForm, shareProps, go, onLogout, onDelete, onSaveProfile, onSaveSecondTrip, onMapSettings, initialSection = null }) {
     // Départs de l'étudiant : le principal, et éventuellement un second (ex. un stage après l'échange)
     const trips = [
-          { key: "main", tripType: me.tripType || "exchange", semester: me.semester, destination: me.destination, matches },
-          ...(me.secondTrip ? [{ key: "second", ...me.secondTrip, matches: secondMatches }] : []),
+          { key: "main", tripType: me.tripType || "exchange", semester: me.semester, academicYear: me.academicYear || 2026, destination: me.destination, matches, alumni },
+          ...(me.secondTrip ? [{ key: "second", ...me.secondTrip, academicYear: me.academicYear || 2026, matches: secondMatches, alumni: secondAlumni }] : []),
     ];
     const [tripKey, setTripKey] = useState("main");
     const cur = trips.find(t => t.key === tripKey) || trips[0];
@@ -168,6 +172,15 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
     const dest = cur.destination;
     const trip = cur.tripType || "exchange";
     const curMatches = cur.matches;
+    const curAlumni = cur.alumni || [];
+    // Ancien qui revient sur le site : ses « matchs » sont ceux qui partent là où il était
+    const iAmAlumni = me.stayEnded === true;
+    // Rappel de fin de séjour : rester visible comme ancien ? (une fois, si pas encore accepté)
+    const endKey = `tpo_alumni_asked_${me.email}`;
+    const nearEnd = (() => { const e = semEnd(me.semester, me.academicYear || 2026); return Date.now() >= e.getTime() - 30 * 864e5; })();
+    const [askAlumni, setAskAlumni] = useState(() => !read(endKey, false));
+    const showAlumniAsk = askAlumni && !me.alumniOk && nearEnd;
+    const answerAlumni = async yes => { write(endKey, true); setAskAlumni(false); if (yes) await saveMap({ alumniOk: true }); };
     const TRIP = { exchange: tr("Échange", "Exchange"), freemover: "Freemover", internship: tr("Stage", "Internship") };
     const city = cityName(dest.city);
     const inCity = useMemo(() => {
@@ -207,6 +220,21 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
                   {tr("Bonjour", "Hi")} {me.firstName}
                 </h1>
 
+                {showAlumniAsk && (
+                  <div style={{ marginBottom: 16, padding: "16px 18px", background: T.navySoft, borderRadius: T.radiusLg }}>
+                    <p style={{ margin: "0 0 4px", fontSize: 15, fontWeight: 600, color: T.text }}>
+                      {iAmAlumni ? tr(`Ton séjour à ${city} est terminé`, `Your stay in ${city} is over`) : tr(`Ton séjour à ${city} se termine bientôt`, `Your stay in ${city} ends soon`)}
+                    </p>
+                    <p style={{ margin: "0 0 12px", fontSize: 14, color: T.muted, lineHeight: 1.5 }}>
+                      {tr("Reste visible comme ancien : les futurs étudiants pourront te demander conseil sur WhatsApp.", "Stay visible as an alumnus: future students will be able to ask you for advice on WhatsApp.")}
+                    </p>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button onClick={() => answerAlumni(true)} disabled={mapBusy} style={{ padding: "9px 16px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Oui, je reste ancien", "Yes, keep me as alumni")}</button>
+                      <button onClick={() => answerAlumni(false)} style={{ padding: "9px 16px", background: "transparent", color: T.muted, border: "none", fontSize: 14, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Non merci", "No thanks")}</button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Choix du départ quand il y en a deux */}
                 {trips.length > 1 && (
                   <div role="tablist" aria-label={tr("Mes départs", "My trips")} style={{ display: "inline-flex", gap: 4, padding: 4, marginBottom: 16, background: T.bgHover, borderRadius: 99 }}>
@@ -224,7 +252,8 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
 
                 <DestinationBanner T={T} me={me} trip={cur} compact stats={[
                   [String(curMatches.length), curMatches.length > 1 ? tr("matchs", "matches") : "match", () => scrollTo("matchs")],
-                  ...(timeStat(cur.semester) ? [[timeStat(cur.semester).value, timeStat(cur.semester).label]] : []),
+                  ...(curAlumni.length ? [[String(curAlumni.length), curAlumni.length > 1 ? tr("anciens", "alumni") : tr("ancien", "alumnus"), () => scrollTo("anciens")]] : []),
+                  ...(timeStat(cur.semester, cur.academicYear) ? [[timeStat(cur.semester, cur.academicYear).value, timeStat(cur.semester, cur.academicYear).label]] : []),
                 ]} />
                 {!me.secondTrip && (
                   <button onClick={() => { setTripForm("add"); setTimeout(() => document.getElementById("autre-depart")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}
@@ -234,7 +263,7 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
                 )}
 
                 <div id="sec-matchs" style={{ scrollMarginTop: 100, marginTop: 28 }}>
-                  <h2 style={h2}>{tr("Tes matchs", "Your matches")}</h2>
+                  <h2 style={h2}>{iAmAlumni ? tr(`Ils partent à ${city}`, `Heading to ${city}`) : tr("Tes matchs", "Your matches")}</h2>
                 <p style={lead}>
                   {curMatches.length === 0
                     ? (trip === "exchange"
@@ -254,6 +283,15 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
                       {[...curMatches].sort((a, b) => newIds.has(b.id) - newIds.has(a.id)).map(s => (
                         <StudentCard key={s.id} student={s} isNew={newIds.has(s.id)} />
                       ))}
+                    </div>
+                  )}
+                  {curAlumni.length > 0 && (
+                    <div id="sec-anciens" style={{ scrollMarginTop: 100, marginTop: 32 }}>
+                      <h2 style={h2}>{tr(`Anciens à ${city}`, `Alumni in ${city}`)}</h2>
+                      <p style={lead}>{tr("Ils y sont déjà allés. Demande-leur conseil : logement, cours, bons plans.", "They've already been there. Ask them for advice: housing, classes, tips.")}</p>
+                      <div style={{ borderTop: `1px solid ${T.border}` }}>
+                        {curAlumni.map(s => <StudentCard key={s.id} student={s} />)}
+                      </div>
                     </div>
                   )}
                   <div style={{ marginTop: 20 }}>
@@ -313,6 +351,10 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
                   <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: T.text, cursor: mapBusy || !showOnMap ? "default" : "pointer", opacity: showOnMap ? 1 : 0.5 }}>
                     <input type="checkbox" checked={showFullName} disabled={mapBusy || !showOnMap} onChange={e => saveMap({ fullName: e.target.checked })} style={{ width: 17, height: 17, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
                     <span>{tr("Nom complet", "Full name")} <span style={{ color: T.muted }}>({showFullName ? fullName : initialName})</span></span>
+                  </label>
+                  <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: T.text, cursor: mapBusy ? "default" : "pointer" }}>
+                    <input type="checkbox" checked={me.alumniOk === true} disabled={mapBusy} onChange={e => saveMap({ alumniOk: e.target.checked })} style={{ width: 17, height: 17, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
+                    {tr("Rester ancien après mon séjour", "Stay as alumni after my stay")}
                   </label>
                   {mapError && <p style={{ margin: 0, fontSize: 13, color: T.red }}>{mapError}</p>}
                 </div>

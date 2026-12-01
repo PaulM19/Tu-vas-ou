@@ -12,10 +12,12 @@ export default async function handler(req, res) {
   const cleanEmail = requireUser(req, res);
   if (!cleanEmail) return;
 
-  const { show, fullName } = req.body || {};
+  const { show, fullName, alumniOk } = req.body || {};
   const patch = {};
   if (typeof show === "boolean") patch.show_on_map = show;
   if (typeof fullName === "boolean") patch.show_full_name = fullName;
+  // Accord pour rester visible comme ancien après le séjour (réseau d'anciens)
+  if (typeof alumniOk === "boolean") patch.alumni_ok = alumniOk;
   if (!Object.keys(patch).length) return res.status(400).json({ error: "Choix invalide." });
 
   const key = process.env.SUPABASE_SERVICE_KEY;

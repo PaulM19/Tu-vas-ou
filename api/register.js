@@ -1,5 +1,6 @@
 import { requireUser } from "./_lib/auth.js";
 import { sbFetch, loadMe, geocode, checkDestination } from "./_lib/students.js";
+import { currentAcademicYear, MIN_YEAR } from "./_lib/alumni.js";
 import { localize } from "./_lib/i18n.js";
 
 const DOMAIN = "@edu.em-lyon.com";
@@ -10,6 +11,9 @@ export default async function handler(req, res) {
 
     const { firstName, lastName, whatsapp, semester, lookingFor, destination } = req.body || {};
     const tripType = req.body?.tripType || "exchange";
+    // Année académique du départ (2026 = 2026–2027). Une année passée = ancien qui s'inscrit après coup.
+    const academicYear = req.body?.academicYear == null ? currentAcademicYear() : Number(req.body.academicYear);
+    const alumniOk = req.body?.alumniOk === true;
 
     // Email prouvé par le code de vérification (jeton de session signé).
     const cleanEmail = requireUser(req, res);
@@ -34,6 +38,12 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: "Informations invalides." });
     }
 
+    if (!Number.isInteger(academicYear) || academicYear < MIN_YEAR || academicYear > currentAcademicYear() + 1) {
+        return res.status(400).json({ error: "Année invalide." });
+    }
+    const past = academicYear < currentAcademicYear();
+    if (past && !alumniOk) return res.status(400).json({ error: "Informations manquantes ou invalides." });
+
     const row = {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
@@ -48,15 +58,16 @@ export default async function handler(req, res) {
     };
     // Ville hors liste des partenaires : on cherche ses coordonnées pour la carte
     const coords = tripType === "exchange" ? null : await geocode(row.city, row.country);
-    const extra = { trip_type: tripType, lat: coords?.lat ?? null, lng: coords?.lng ?? null };
+    const extra = { trip_type: tripType, lat: coords?.lat ?? null, lng: coords?.lng ?? null,
+                    academic_year: academicYear, alumni_ok: alumniOk };
 
     const insert = body => sbFetch("students", { method: "POST", prefer: "return=representation", body: JSON.stringify(body) });
     let { ok, status, data } = await insert({ ...row, ...extra });
 
     // Colonnes trip_type / lat / lng pas encore créées (voir supabase/trip-type.sql)
     if (!ok && (data?.code === "PGRST204" || data?.code === "42703")) {
-        if (tripType !== "exchange") {
-            console.log("Colonnes trip_type manquantes : lance supabase/trip-type.sql");
+        if (tripType !== "exchange" || past || alumniOk) {
+            console.log("Colonnes manquantes : lance supabase/trip-type.sql et supabase/alumni.sql");
             return res.status(503).json({ error: "Les inscriptions stage et freemover ne sont pas encore ouvertes. Réessaie bientôt." });
         }
         ({ ok, status, data } = await insert(row));

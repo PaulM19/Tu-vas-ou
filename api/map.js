@@ -1,4 +1,5 @@
 import { localize } from "./_lib/i18n.js";
+import { isYearOver } from "./_lib/alumni.js";
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
 // true : la carte compte aussi les étudiants importés (is_seeded = true).
@@ -20,13 +21,15 @@ export default async function handler(req, res) {
     });
     // lat / lng / trip_type : positions des villes hors partenaires (stage, freemover).
     // Si les colonnes n'existent pas encore (supabase/trip-type.sql), on charge sans.
-    let r = await get("city,country,semester,trip_type,lat,lng");
+    // academic_year : la carte montre la promo actuelle, pas les anciens (voir supabase/alumni.sql)
+    let r = await get("city,country,semester,trip_type,lat,lng,academic_year");
+    if (!r.ok) r = await get("city,country,semester,trip_type,lat,lng");
     if (!r.ok) r = await get("city,country,semester");
     if (!r.ok) {
       console.log("Map fetch error:", r.status, await r.text());
       return res.status(500).json({ error: "Impossible de charger la carte." });
     }
-    const rows = await r.json();
+    const rows = (await r.json()).filter(row => !isYearOver(row));
     // Seconds départs (ex. un stage après un échange), s'ils existent
     const r2 = await fetch(`${SUPABASE_URL}/rest/v1/extra_trips?select=city,country,semester,trip_type,lat,lng&email=neq.demo%40edu.em-lyon.com`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },

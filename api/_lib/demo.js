@@ -18,6 +18,18 @@ const FAKE = [
   ["Inès", "Dubois", ["conseils"]],
 ];
 
+const FAKE_ALUMNI = [["Clara", "Petit", 2024, "fall"], ["Louis", "Moreau", 2023, "spring"]];
+
+// Anciens fictifs pour le compte démo
+export function fakeAlumni(trip, prefix = "demo") {
+  if (!trip?.school) return [];
+  return FAKE_ALUMNI.map(([firstName, lastName, academicYear, semester], i) => ({
+    id: `${prefix}-a${i}`, firstName, lastName, email: null, whatsapp: "+33600000000",
+    semester, tripType: trip.trip_type || "exchange", lookingFor: [], academicYear, alumni: true,
+    destination: { school: trip.school, city: trip.city, country: trip.country },
+  }));
+}
+
 // Matchs fictifs pour un départ du compte démo (même école, même ville)
 export function fakeMatches(trip, prefix = "demo") {
   if (!trip?.school) return [];

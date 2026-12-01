@@ -3,7 +3,7 @@ import WorldMap, { HomeGlobe } from "./WorldMap";
 import { ShareBar, SITE_URL, destinationMessage, waButton, WhatsAppIcon } from "./share";
 import { avatarColor } from "./avatar";
 import { tr, getLang, setLang, onLangChange, countryName, cityName, countryEn, cityEn, toFrCountry, toFrCity, plural } from "./i18n";
-import Dashboard, { DestinationBanner, departProgress } from "./Dashboard";
+import Dashboard, { DestinationBanner, departProgress, yearLabel } from "./Dashboard";
 const DOMAIN = "@edu.em-lyon.com";
 
 async function getStats() {
@@ -56,6 +56,9 @@ async function insertStudent(s, token) {
                   semester: s.semester,
                   lookingFor: s.lookingFor || [],
                   tripType: s.tripType,
+                  // Ancien qui s'inscrit après coup : année passée, et visible comme ancien (c'est le but)
+                  academicYear: s.past ? s.academicYear : CURRENT_YEAR,
+                  alumniOk: s.past ? true : !!s.alumniOk,
                   destination: pickedDestination(s),
           }),
     });
@@ -225,6 +228,10 @@ const COUNTRY_CODES = [
     ["+370","LT"],["+371","LV"],["+372","EE"],["+30","GR"],["+90","TR"],
     ["+972","IL"],["+61","AU"],["+27","ZA"],["+234","NG"],["+254","KE"],
   ];
+
+// Année académique en cours (2026 = 2026–2027)
+const CURRENT_YEAR = (d => (d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1))(new Date());
+const PAST_YEARS = Array.from({ length: 8 }, (_, i) => CURRENT_YEAR - 1 - i);
 
 const SEMESTER_LABELS = { fall: "Fall", spring: "Spring", get double() { return tr("Double diplôme", "Double degree"); } };
 
@@ -556,9 +563,11 @@ function StudentCard({ student, isNew = false }) {
     const t = student.tripType || "exchange";
     // Pour un stage ou un freemover, on précise le type et l'organisation (les matchs peuvent venir d'une autre école de la ville)
     const where = t === "exchange" ? student.destination.school : `${TRIP_LABELS[t]} · ${student.destination.school}`;
-    const details = [where, semLabel(student.semester, t), ...(student.lookingFor || []).map(lf => LOOKING_LABELS[lf] || lf)].filter(Boolean).join(" · ");
+    const details = [where, semLabel(student.semester, t), ...(student.alumni ? [] : (student.lookingFor || []).map(lf => LOOKING_LABELS[lf] || lf))].filter(Boolean).join(" · ");
     const contact = student.whatsapp
-          ? { href: `https://wa.me/${student.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(tr(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?, je pars aussi à ${student.destination.city}.`, `Hi ${student.firstName}! I found you on Tu pars où ?, I'm also going to ${cityEn(student.destination.city)}.`))}`, label: "WhatsApp", ext: true }
+          ? { href: `https://wa.me/${student.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(student.alumni
+              ? tr(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?. Je pars à ${student.destination.city} et j'aurais quelques questions, tu aurais 5 minutes ?`, `Hi ${student.firstName}! I found you on Tu pars où ?. I'm going to ${cityEn(student.destination.city)} and have a few questions, do you have 5 minutes?`)
+              : tr(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?, je pars aussi à ${student.destination.city}.`, `Hi ${student.firstName}! I found you on Tu pars où ?, I'm also going to ${cityEn(student.destination.city)}.`))}`, label: "WhatsApp", ext: true }
           : student.email ? { href: `mailto:${student.email}?subject=${encodeURIComponent(tr("Tu pars où en échange ? — ", "Tu pars où ? — ") + student.destination.school)}`, label: "Email" } : null;
     return (
           <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 0", borderBottom: `1px solid ${T.border}` }}>
@@ -567,6 +576,7 @@ function StudentCard({ student, isNew = false }) {
               <p style={{ margin: 0, fontWeight: 500, fontSize: 15, color: T.text }}>
                 {student.firstName} {student.lastName}
                 {isNew && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: T.accent }}>{tr("Nouveau", "New")}</span>}
+                {student.alumni && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: T.muted, background: T.bgHover, padding: "2px 8px", borderRadius: 99 }}>{tr("Ancien", "Alumni")} · {yearLabel(student.academicYear)}</span>}
               </p>
               <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{details}</p>
             </div>
@@ -704,7 +714,7 @@ const PRIVACY_EN = [
     { title: "Who can see my data?", content: "Your matches see your name, destination, semester, what you're looking for and your WhatsApp number. Your matches are the registered emlyon students going to the same university (or company) as you, and those in the same city when one of you is on an internship or a freemover. All logged-in emlyon students can see on the map your first name, the initial of your last name, your school and your semester (see below). The project team has access to send you recommendations suited to your destination. Your email is never shown to other students. Your data is never sold or passed on to third parties." },
     { title: "The class map", content: "The map shows where students are going. Visitors who aren't logged in only see the number of students per city. Logged-in emlyon students (address verified by a code sent by email) can click on a city to see who's going there: first name, initial of the last name, university or company, type of trip and semester. Your full last name only appears if you tick \u201cShow my full last name\u201d in your space. Your email and WhatsApp number never appear there. You're visible by default, and you can remove yourself from the map or go back to the initial at any time in your space (\u201cMy profile\u201d section)." },
     { title: "Stop receiving tips", content: "You can ask at any time to stop receiving recommendations by writing to monzatpaul@gmail.com. You stay registered and keep access to your matches." },
-    { title: "How long do we keep your data?", content: "Your data is kept until the end of the 2026-2027 academic year, or until you ask for it to be deleted." },
+    { title: "How long do we keep your data?", content: "Your data is kept until the end of the academic year of your stay, or until you ask for it to be deleted. If you agree to stay as an alumnus (\u201cStay as alumni after my stay\u201d box), your name, destination, year of your stay and WhatsApp number remain visible to students going to the same destination, until you untick the box or delete your account." },
     { title: "Your rights (GDPR)", content: "You have the right to access your data, correct it, object to its use for recommendations, remove yourself from the map and delete it at any time, via \u201cDelete my registration\u201d in your space. For any question, contact monzatpaul@gmail.com." },
     { title: "Security", content: "Data is stored on Supabase, a secure infrastructure hosted in Europe. Your WhatsApp number is only visible to your matches and the project team. To place an internship or freemover city on the map, only the city and country names are sent to the OpenStreetMap mapping service, with no information about you." },
 ];
@@ -715,7 +725,7 @@ export default function App() {
     useEffect(() => onLangChange(() => setLangTick(n => n + 1)), []);
     const [screen, setScreen] = useState(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("carte") ? "map" : "home"));
     const [regStep, setRegStep] = useState(1);
-    const [form, setForm] = useState({ firstName: "", lastName: "", email: "", ...pickerState(null), semester: "fall", lookingFor: [], countryCode: "+33", whatsappNumber: "", consent: false });
+    const [form, setForm] = useState({ firstName: "", lastName: "", email: "", ...pickerState(null), semester: "fall", lookingFor: [], countryCode: "+33", whatsappNumber: "", consent: false, past: false, academicYear: CURRENT_YEAR - 1, alumniOk: false });
     const [verifCode, setVerifCode] = useState("");
     const [verifError, setVerifError] = useState("");
     const [lookupEmail, setLookupEmail] = useState("");
@@ -725,6 +735,7 @@ export default function App() {
     const [registered, setRegistered] = useState(null);
     const [matches, setMatches] = useState([]);
     const [secondMatches, setSecondMatches] = useState([]);
+    const [alumni, setAlumni] = useState({ main: [], second: [] });   // anciens de mes destinations
     const [stats, setStats] = useState(null); // null tant que les chiffres chargent
     const [destPreview, setDestPreview] = useState({ count: 0, initials: [] });
     const [loading, setLoading] = useState(false);
@@ -741,7 +752,7 @@ export default function App() {
         getMatches(saved).then(result => {
                 const t = result.token || saved;
                 setToken(t); saveToken(t);
-                setRegistered(result.student); setMatches(result.matches || []); setSecondMatches(result.secondMatches || []);
+                setRegistered(result.student); setMatches(result.matches || []); setSecondMatches(result.secondMatches || []); setAlumni({ main: result.alumni || [], second: result.secondAlumni || [] });
         }).catch(e => {
                 // On n'oublie la connexion que si le serveur la refuse vraiment (pas sur une panne passagère)
                 if (e.status === 401 || e.status === 404) saveToken(null);
@@ -790,7 +801,7 @@ export default function App() {
         try {
                 const result = await getMatches(t);
                 setRegistered(result.student);
-                setMatches(result.matches || []); setSecondMatches(result.secondMatches || []);
+                setMatches(result.matches || []); setSecondMatches(result.secondMatches || []); setAlumni({ main: result.alumni || [], second: result.secondAlumni || [] });
                 setRegStep(1); setVerifCode(""); setError(""); setVerifError("");
                 setScreen("matches");
                 window.scrollTo(0, 0);
@@ -803,7 +814,7 @@ export default function App() {
         try {
                 const result = await insertStudent(form, token);
                 setRegistered(result.student);
-                setMatches(result.matches || []); setSecondMatches(result.secondMatches || []);
+                setMatches(result.matches || []); setSecondMatches(result.secondMatches || []); setAlumni({ main: result.alumni || [], second: result.secondAlumni || [] });
                 if (result.matches && result.matches.length > 0) {
                           fetch("/api/notify", { method: "POST", headers: authHeaders(token), body: "{}" }).catch(() => {});
                 }
@@ -837,7 +848,7 @@ export default function App() {
                 setToken(vdata.token); saveToken(vdata.token);
                 const result = await getMatches(vdata.token);
                 setRegistered(result.student);
-                setMatches(result.matches || []); setSecondMatches(result.secondMatches || []);
+                setMatches(result.matches || []); setSecondMatches(result.secondMatches || []); setAlumni({ main: result.alumni || [], second: result.secondAlumni || [] });
                 setScreen("matches");
         } catch (e) {
                 setError(e.message || tr("Une erreur est survenue.", "Something went wrong."));
@@ -857,13 +868,13 @@ export default function App() {
   }
 
   // Réglages de la carte (apparaître / nom complet), utilisés dans Mon espace et sur la page Carte
-  async function saveMapSettings({ show, fullName }) {
-        const res = await fetch("/api/map-visibility", { method: "POST", headers: authHeaders(token), body: JSON.stringify({ show, fullName }) });
+  async function saveMapSettings({ show, fullName, alumniOk }) {
+        const res = await fetch("/api/map-visibility", { method: "POST", headers: authHeaders(token), body: JSON.stringify({ show, fullName, alumniOk }) });
         if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
                 throw new Error(`${data.error || tr("Impossible d'enregistrer ton choix. Réessaie.", "Couldn't save your choice. Try again.")}${data.code ? ` (code ${data.code})` : ` (${tr("erreur", "error")} ${res.status})`}`);
         }
-        setRegistered(r => ({ ...r, ...(show !== undefined && { showOnMap: show }), ...(fullName !== undefined && { showFullName: fullName }) }));
+        setRegistered(r => ({ ...r, ...(show !== undefined && { showOnMap: show }), ...(fullName !== undefined && { showFullName: fullName }), ...(alumniOk !== undefined && { alumniOk }) }));
   }
 
   // Chaque écran, puis la barre d'onglets du téléphone
@@ -1052,8 +1063,13 @@ export default function App() {
 
           {regStep === 3 && (
             <div>
-              {stepHeader(3, tr("Tu pars où ?", "Where are you going?"), tr("En échange, en freemover ou en stage.", "On exchange, as a freemover or for an internship."))}
+              {stepHeader(3, form.past ? tr("Tu es parti où ?", "Where did you go?") : tr("Tu pars où ?", "Where are you going?"), tr("En échange, en freemover ou en stage.", "On exchange, as a freemover or for an internship."))}
               <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+                {/* Futur départ, ou ancien qui y est déjà allé */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <SemCard label={tr("Je pars / j'y suis", "I'm going / I'm there")} sub={tr("Cette année", "This year")} active={!form.past} onClick={() => setForm(f => ({ ...f, past: false }))} />
+                  <SemCard label={tr("J'y suis déjà allé", "I've already been")} sub={tr("Je deviens ancien", "I become an alumnus")} active={form.past} onClick={() => setForm(f => ({ ...f, past: true }))} />
+                </div>
                 <div>
                   <DestinationPicker value={form}
                     onChange={patch => { setForm(f => ({ ...f, ...patch, ...(patch.tripType && patch.tripType !== f.tripType && f.semester === "double" ? { semester: "fall" } : {}) })); if (patch.tripType) setDestPreview({ count: 0, initials: [] }); }}
@@ -1069,6 +1085,14 @@ export default function App() {
                   )}
                 </div>
                 <div>
+                  {form.past && (
+                    <div style={{ marginBottom: 20 }}>
+                      <p style={{ fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 12px" }}>{tr("Année", "Year")}</p>
+                      <select value={form.academicYear} onChange={e => setForm(f => ({ ...f, academicYear: Number(e.target.value) }))} style={{ ...inputStyle, cursor: "pointer" }}>
+                        {PAST_YEARS.map(y => <option key={y} value={y}>{yearLabel(y)}</option>)}
+                      </select>
+                    </div>
+                  )}
                   <p style={{ fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 12px" }}>{form.tripType === "internship" ? tr("Période", "Period") : tr("Semestre", "Semester")}</p>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
                     {semesterOptions(form.tripType).map(o => (
@@ -1091,10 +1115,23 @@ export default function App() {
                        onChange={e => setForm(f => ({ ...f, whatsappNumber: e.target.value }))}
                        style={inputStyle} />
                 <p style={{ margin: 0, fontSize: 13, color: T.faint }}>{tr("Avec l'indicatif si ton numéro n'est pas français.", "Include the country code if your number isn't French.")}</p>
+                {form.past ? (
+                  <p style={{ margin: "8px 0", fontSize: 14, color: T.muted, lineHeight: 1.6 }}>
+                    {tr("Tu seras visible comme ancien : les étudiants qui partent à ta destination pourront te demander conseil.", "You'll be visible as an alumnus: students going to your destination can ask you for advice.")}
+                  </p>
+                ) : (
+                  <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", margin: "8px 0" }}>
+                    <input type="checkbox" checked={form.alumniOk} onChange={e => setForm(f => ({ ...f, alumniOk: e.target.checked }))} style={{ marginTop: 3, width: 16, height: 16, flexShrink: 0, cursor: "pointer", accentColor: T.navy }} />
+                    <span style={{ fontSize: 14, color: T.text, lineHeight: 1.5 }}>
+                      {tr("Après mon séjour, rester visible comme ancien pour conseiller les futurs étudiants", "After my stay, stay visible as an alumnus to advise future students")}
+                      <span style={{ display: "block", fontSize: 13, color: T.muted }}>{tr("Facultatif, modifiable à tout moment.", "Optional, can be changed anytime.")}</span>
+                    </span>
+                  </label>
+                )}
                 {errText(error)}
                 <button onClick={() => { if (!form.whatsappNumber.trim()) { setError(tr("Entre ton numéro WhatsApp pour continuer.", "Enter your WhatsApp number to continue.")); return; } handleSubmit(); }} disabled={loading}
                         style={{ ...btnPrimary(!!form.whatsappNumber.trim()), cursor: "pointer", opacity: loading ? 0.7 : 1 }}>
-                  {loading ? tr("Inscription en cours…", "Signing you up…") : tr("Voir mes matchs", "See my matches")}
+                  {loading ? tr("Inscription en cours…", "Signing you up…") : form.past ? tr("Terminer", "Finish") : tr("Voir mes matchs", "See my matches")}
                 </button>
               </div>
             </div>
@@ -1143,14 +1180,14 @@ export default function App() {
     // ── MON ESPACE (étudiant connecté) ──
     if (screen === "matches" && registered) return (
           <Page go={go} registered={registered} width={1040}>
-            <Dashboard T={T} me={registered} matches={matches} secondMatches={secondMatches} go={go} initialSection={dashSection}
+            <Dashboard T={T} me={registered} matches={matches} secondMatches={secondMatches} alumni={alumni.main} secondAlumni={alumni.second} go={go} initialSection={dashSection}
                        StudentCard={StudentCard} ShareBar={ShareBar} ProfileForm={ProfileForm} TripForm={SecondTripForm}
                        onSaveSecondTrip={async trip => {
                          const res = await fetch("/api/update-profile", { method: "POST", headers: authHeaders(token), body: JSON.stringify({ secondTrip: trip }) });
                          const data = await res.json().catch(() => ({}));
                          if (!res.ok) throw new Error(data.error || tr("Impossible d'enregistrer. Réessaie.", "Couldn't save. Try again."));
                          setRegistered(data.student);
-                         setMatches(data.matches || []); setSecondMatches(data.secondMatches || []);
+                         setMatches(data.matches || []); setSecondMatches(data.secondMatches || []); setAlumni({ main: data.alumni || [], second: data.secondAlumni || [] });
                        }}
                        onMapSettings={saveMapSettings}
                        onSaveProfile={async f => {
@@ -1159,7 +1196,7 @@ export default function App() {
                          const data = await res.json().catch(() => ({}));
                          if (!res.ok) throw new Error(data.error || tr("Impossible d'enregistrer. Réessaie.", "Couldn't save. Try again."));
                          setRegistered(data.student);
-                         setMatches(data.matches || []); setSecondMatches(data.secondMatches || []);
+                         setMatches(data.matches || []); setSecondMatches(data.secondMatches || []); setAlumni({ main: data.alumni || [], second: data.secondAlumni || [] });
                        }}
                        shareProps={{ url: SITE_URL, message: destinationMessage(registered.destination, registered.semester), title: tr("Plus on est d'inscrits, plus tu as de matchs", "The more people sign up, the more matches you get"), subtitle: tr("Envoie le lien dans ton groupe de promo.", "Send the link to your class group chat.") }}
                        onLogout={() => { fetch("/api/matches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ logout: true }) }).catch(() => {}); saveToken(null); setToken(null); setRegistered(null); setMatches([]); setScreen("home"); window.scrollTo(0, 0); }}
@@ -1197,7 +1234,7 @@ if (screen === "map") {
             { title: "Qui peut voir mes données ?", content: "Tes matchs voient ton nom, ta destination, ton semestre, ce que tu recherches et ton numéro WhatsApp. Tes matchs sont les étudiants emlyon inscrits qui vont dans la même université (ou la même entreprise) que toi, ainsi que ceux qui sont dans la même ville quand l'un de vous est en stage ou freemover. Tous les étudiants emlyon connectés peuvent voir sur la carte ton prénom, l'initiale de ton nom, ton école et ton semestre (voir ci-dessous). L'équipe du projet y a accès pour t'envoyer des recommandations adaptées à ta destination. Ton email n'est jamais affiché aux autres étudiants. Tes données ne sont ni vendues ni transmises à des tiers." },
             { title: "La carte de la promo", content: "La carte montre où partent les étudiants. Les visiteurs non connectés ne voient que le nombre d'étudiants par ville. Les étudiants emlyon connectés (adresse vérifiée par un code envoyé par email) peuvent cliquer sur une ville pour voir qui y part : prénom, initiale du nom, université ou entreprise, type de départ et semestre. Ton nom de famille complet n'apparaît que si tu coches « Afficher mon nom de famille en entier » dans ton espace. Ton email et ton numéro WhatsApp n'y apparaissent jamais. Tu es visible par défaut, et tu peux te retirer de la carte ou revenir à l'initiale à tout moment dans ton espace (partie « Mon profil »)." },
             { title: "Ne plus recevoir de bons plans", content: "Tu peux à tout moment demander à ne plus recevoir de recommandations en écrivant à monzatpaul@gmail.com. Tu restes inscrit et tu gardes l'accès à tes matchs." },
-            { title: "Combien de temps garde-t-on tes données ?", content: "Tes données sont conservées jusqu'à la fin de l'année académique 2026-2027, ou jusqu'à ce que tu demandes leur suppression." },
+            { title: "Combien de temps garde-t-on tes données ?", content: "Tes données sont conservées jusqu'à la fin de l'année académique de ton séjour, ou jusqu'à ce que tu demandes leur suppression. Si tu acceptes de rester ancien (case « Rester ancien après mon séjour »), ton nom, ta destination, l'année de ton séjour et ton numéro WhatsApp restent visibles par les étudiants qui partent à la même destination, jusqu'à ce que tu décoches la case ou supprimes ton compte." },
             { title: "Tes droits (RGPD)", content: "Tu as le droit d'accéder à tes données, de les corriger, de t'opposer à leur utilisation pour les recommandations, de te retirer de la carte et de les supprimer à tout moment, via « Supprimer mon inscription » dans ton espace. Pour toute question, contacte monzatpaul@gmail.com." },
             { title: "Sécurité", content: "Les données sont stockées sur Supabase, une infrastructure sécurisée hébergée en Europe. Ton numéro WhatsApp n'est visible que par tes matchs et par l'équipe du projet. Pour placer une ville de stage ou de freemover sur la carte, seuls le nom de la ville et du pays sont envoyés au service de cartographie OpenStreetMap, sans aucune information sur toi." },
                     ], PRIVACY_EN).map(({ title, content }) => (

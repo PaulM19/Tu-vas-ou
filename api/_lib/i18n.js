@@ -40,6 +40,7 @@ const EN = {
   "Indique ton université.": "Enter your university.",
   "Choisis ta destination dans la liste.": "Pick your destination from the list.",
   "Non connecté.": "Not logged in.",
+  "Année invalide.": "Invalid year.",
 };
 
 export const wantsEnglish = req => String(req.headers?.["x-lang"] || "").toLowerCase() === "en";

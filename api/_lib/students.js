@@ -1,7 +1,8 @@
 // Outils partagés par les routes qui lisent ou écrivent les étudiants.
 // Le dossier _lib n'est pas exposé comme route par Vercel.
 
-import { isDemo, NOT_DEMO, fakeMatches } from "./demo.js";
+import { isDemo, NOT_DEMO, fakeMatches, fakeAlumni } from "./demo.js";
+import { isAlumni, isHidden, isEnded, currentAcademicYear } from "./alumni.js";
 
 export const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -37,12 +38,15 @@ export function shape(row) {
     tripType: TRIP_TYPES.includes(row.trip_type) ? row.trip_type : "exchange",
     lookingFor: row.looking_for ? row.looking_for.split(",") : [],
     destination: { school: row.school, city: row.city, country: row.country },
+    academicYear: Number(row.academic_year) || currentAcademicYear(),
+    alumni: isAlumni(row),
   };
 }
 
 // Version de l'étudiant connecté, avec ses réglages
 export function shapeMe(row) {
-  return { ...shape(row), showOnMap: row.show_on_map !== false, showFullName: row.show_full_name === true };
+  return { ...shape(row), showOnMap: row.show_on_map !== false, showFullName: row.show_full_name === true,
+           alumniOk: row.alumni_ok === true, stayEnded: isEnded(row) };
 }
 
 const same = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
@@ -67,7 +71,7 @@ export async function findMatchRows(me) {
   for (const r of [...(bySchool.data || []), ...(byCity.data || [])]) seen.set(r.id, r);
   const myEmail = (me.email || "").toLowerCase();
   return [...seen.values()]
-    .filter(s => (s.email || "").toLowerCase() !== myEmail && isMatch(me, s));
+    .filter(s => (s.email || "").toLowerCase() !== myEmail && isMatch(me, s) && !isHidden(s));
 }
 
 export async function findMatches(me) {
@@ -109,22 +113,26 @@ async function findExtraMatchRows(me) {
   const byEmail = new Map((Array.isArray(owners) ? owners : []).map(o => [(o.email || "").toLowerCase(), o]));
   return list
     .map(t => { const o = byEmail.get((t.email || "").toLowerCase()); return o ? withTrip(o, t) : null; })
-    .filter(r => r && isMatch(me, r));
+    .filter(r => r && isMatch(me, r) && !isHidden(r));
 }
 
 // Matchs pour un départ donné : profils principaux + départs supplémentaires des autres.
 // Un même étudiant n'apparaît qu'une fois.
+// Séparés en deux listes : ceux qui partent (matchs) et les anciens qui y sont allés
 async function matchesForTrip(meTrip) {
-  // Compte démo : uniquement des matchs fictifs
-  if (isDemo(meTrip.email)) return fakeMatches(meTrip, String(meTrip.id));
+  // Compte démo : uniquement des profils fictifs
+  if (isDemo(meTrip.email)) return { matches: fakeMatches(meTrip, String(meTrip.id)), alumni: fakeAlumni(meTrip, String(meTrip.id)) };
   const [main, extra] = await Promise.all([findMatchRows(meTrip), findExtraMatchRows(meTrip)]);
-  const seen = new Set(), out = [];
+  const seen = new Set(), matches = [], alumni = [];
   for (const r of [...main, ...extra]) {
     const k = (r.email || "").toLowerCase();
     if (seen.has(k)) continue;
-    seen.add(k); out.push(shape(r));
+    seen.add(k);
+    (isAlumni(r) ? alumni : matches).push(shape(r));
   }
-  return out;
+  // Les anciens les plus récents d'abord
+  alumni.sort((a, b) => b.academicYear - a.academicYear);
+  return { matches, alumni };
 }
 
 const shapeTrip = t => t && ({
@@ -136,11 +144,15 @@ const shapeTrip = t => t && ({
 // Tout ce qu'il faut à « Mon espace » : profil, matchs du départ principal, second départ et ses matchs
 export async function loadMe(row) {
   const extra = await getExtraTrip(row.email);
-  const [matches, secondMatches] = await Promise.all([
+  const [main, second] = await Promise.all([
     matchesForTrip(row),
-    extra ? matchesForTrip(withTrip(row, extra)) : [],
+    extra ? matchesForTrip(withTrip(row, extra)) : { matches: [], alumni: [] },
   ]);
-  return { student: { ...shapeMe(row), secondTrip: shapeTrip(extra) }, matches, secondMatches };
+  return {
+    student: { ...shapeMe(row), secondTrip: shapeTrip(extra) },
+    matches: main.matches, alumni: main.alumni,
+    secondMatches: second.matches, secondAlumni: second.alumni,
+  };
 }
 
 // Coordonnées d'une ville (pour la placer sur la carte), via OpenStreetMap.
