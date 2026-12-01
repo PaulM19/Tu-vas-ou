@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { CITY_PHOTOS } from "./cityPhotos";
-import { MapPreview } from "./WorldMap";
 import { avatarColor } from "./avatar";
 import { waButton, WhatsAppIcon } from "./share";
 import { tr, getLang, cityName, countryName, cityEn, inCountry as inCountryLabel } from "./i18n";
@@ -82,7 +81,7 @@ export function DestinationBanner({ T, me, trip: tripData = null, stats = null, 
             <p style={{ margin: "0 0 20px", fontSize: 15, color: "rgba(255,255,255,0.85)" }}>{dest.school}, {countryName(dest.country)}</p>
             <p style={{ margin: 0, fontSize: 14, color: T.gold }}>{departure(t.semester, trip)}</p>
             {stats && stats.length > 0 && (
-              <div style={{ marginTop: "auto", paddingTop: 28, display: "flex", flexWrap: "wrap", gap: "clamp(20px, 5vw, 44px)" }}>
+              <div style={{ marginTop: "auto", paddingTop: compact ? 18 : 28, display: "flex", flexWrap: "wrap", gap: "clamp(20px, 5vw, 44px)" }}>
                 {stats.map(([value, label, onClick]) => {
                   const inner = <>
                     <span style={{ display: "block", fontFamily: T.serif, fontSize: "clamp(26px, 4vw, 34px)", fontWeight: 600, lineHeight: 1 }}>{value}</span>
@@ -201,45 +200,12 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
     const section = { scrollMarginTop: 120, paddingBottom: 56, marginBottom: 56, borderBottom: `1px solid ${T.border}` };
 
     return (
-          <div className="tpo-dash">
-            <nav className="tpo-dash-nav" aria-label={tr("Sections de mon espace", "Sections of my space")}>
-              {sections().map(([id, label]) => (
-                <button key={id} onClick={() => scrollTo(id)} aria-current={active === id ? "true" : undefined}
-                        style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: "none", borderRadius: T.radius, cursor: "pointer", fontSize: 14, fontWeight: active === id ? 500 : 400, background: active === id ? T.bgHover : "transparent", color: active === id ? T.text : T.muted, whiteSpace: "nowrap", textAlign: "left" }}>
-                  {label}
-                  {id === "matchs" && curMatches.length > 0 && <span style={{ color: T.faint }}>{curMatches.length}</span>}
-                </button>
-              ))}
-            </nav>
-
-            <div style={{ minWidth: 0, maxWidth: 640 }}>
-              {/* ── APERÇU ── */}
-              <section id="sec-apercu" style={section}>
-                <h1 style={{ fontFamily: T.serif, fontSize: "clamp(30px, 4.5vw, 40px)", fontWeight: 600, color: T.text, margin: "0 0 8px", letterSpacing: "-0.6px", lineHeight: 1.15 }}>
+          <div className="tpo-space">
+              {/* ── MES MATCHS : l'essentiel, tout de suite ── */}
+              <section id="sec-apercu" style={{ minWidth: 0 }}>
+                <h1 style={{ fontFamily: T.serif, fontSize: "clamp(30px, 4.5vw, 40px)", fontWeight: 600, color: T.text, margin: "0 0 16px", letterSpacing: "-0.6px", lineHeight: 1.15 }}>
                   {tr("Bonjour", "Hi")} {me.firstName}
                 </h1>
-                <p style={{ ...lead, margin: "0 0 28px" }}>
-                  {newIds.size > 0
-                    ? <>{tr("Tu as", "You have")} <button onClick={() => scrollTo("matchs")} style={{ ...textBtn, fontSize: 15, color: T.accent }}>{tr(`${newIds.size} nouveau${newIds.size > 1 ? "x" : ""} match${newIds.size > 1 ? "s" : ""}`, `${newIds.size} new match${newIds.size > 1 ? "es" : ""}`)}</button> {tr("depuis ta dernière visite.", "since your last visit.")}</>
-                    : curMatches.length > 0
-                      ? tr(`${curMatches.length} étudiant${curMatches.length > 1 ? "s" : ""} emlyon ${curMatches.length > 1 ? "partent" : "part"} au même endroit que toi. Dis-leur bonjour.`,
-                           `${curMatches.length} emlyon student${curMatches.length > 1 ? "s are" : " is"} going to the same place as you. Say hi.`)
-                      : tr("Voici où tu en es.", "Here's where you're at.")}
-                </p>
-
-                {showNotice && (
-                  <div style={{ marginBottom: 24, padding: "18px 20px", border: `1px solid ${T.borderStrong}`, borderRadius: T.radiusLg }}>
-                    <p style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Nouveau : vois qui part où sur la carte", "New: see who's going where on the map")}</p>
-                    <p style={{ margin: "0 0 14px", fontSize: 14, color: T.muted, lineHeight: 1.6 }}>
-                      {tr("Les étudiants emlyon connectés peuvent voir ton prénom, l'initiale de ton nom, ton école et ton semestre sur la carte. Ton numéro et ton email restent privés.", "Logged-in emlyon students can see your first name, the initial of your last name, your school and your semester on the map. Your number and email stay private.")}
-                    </p>
-                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                      <button onClick={closeNotice} style={{ padding: "9px 16px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, cursor: "pointer" }}>{tr("J'ai compris", "Got it")}</button>
-                      <button onClick={async () => { await saveMap({ fullName: true }); closeNotice(); }} disabled={mapBusy} style={{ padding: "9px 16px", background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 14, cursor: "pointer" }}>{tr("Afficher mon nom complet", "Show my full name")}</button>
-                      <button onClick={async () => { await setVisibility(false); closeNotice(); }} disabled={mapBusy} style={{ padding: "9px 16px", background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 14, cursor: "pointer" }}>{tr("Ne pas apparaître", "Don't show me")}</button>
-                    </div>
-                  </div>
-                )}
 
                 {/* Choix du départ quand il y en a deux */}
                 {trips.length > 1 && (
@@ -256,103 +222,19 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
                   </div>
                 )}
 
-                <DestinationBanner T={T} me={me} trip={cur} stats={[
+                <DestinationBanner T={T} me={me} trip={cur} compact stats={[
                   [String(curMatches.length), curMatches.length > 1 ? tr("matchs", "matches") : "match", () => scrollTo("matchs")],
-                  ...(inCountry != null ? [[String(cur.key === "main" ? inCountry : Math.max(inCountry, curMatches.length + 1)), `emlyon ${inCountryLabel(dest.country)}`, () => go("map")]] : []),
                   ...(timeStat(cur.semester) ? [[timeStat(cur.semester).value, timeStat(cur.semester).label]] : []),
                 ]} />
+                {!me.secondTrip && (
+                  <button onClick={() => { setTripForm("add"); setTimeout(() => document.getElementById("autre-depart")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}
+                          style={{ ...textBtn, marginTop: 12, color: T.muted, fontSize: 14 }}>
+                    + {trip === "internship" ? tr("Tu pars aussi en échange ? Ajoute-le", "Also going on exchange? Add it") : tr("Tu fais aussi un stage ? Ajoute-le", "Also doing an internship? Add it")}
+                  </button>
+                )}
 
-                {/* Matchs : le geste le plus utile, dire bonjour */}
-                <div style={{ marginTop: 16, padding: "20px clamp(16px, 3vw, 24px)", border: `1px solid ${T.border}`, borderRadius: T.radiusLg, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-                  {curMatches.length > 0 ? (
-                    <>
-                      <div style={{ display: "flex", flexShrink: 0 }}>
-                        {curMatches.slice(0, 4).map((m, i) => (
-                          <span key={m.id} title={`${m.firstName} ${m.lastName}`}
-                                style={{ width: 44, height: 44, borderRadius: "50%", marginLeft: i ? -12 : 0, border: "3px solid #fff", background: avatarColor(m.firstName + m.lastName), color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 600 }}>
-                            {(m.firstName[0] + m.lastName[0]).toUpperCase()}
-                          </span>
-                        ))}
-                        {curMatches.length > 4 && <span style={{ width: 44, height: 44, borderRadius: "50%", marginLeft: -12, border: "3px solid #fff", background: T.bgHover, color: T.muted, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 600 }}>+{curMatches.length - 4}</span>}
-                      </div>
-                      <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-                        <p style={{ margin: 0, fontSize: 16, fontWeight: 500, color: T.text }}>
-                          {curMatches.slice(0, 2).map(m => m.firstName).join(", ")}{curMatches.length > 2 ? tr(` et ${curMatches.length - 2} autre${curMatches.length > 3 ? "s" : ""}`, ` and ${curMatches.length - 2} other${curMatches.length > 3 ? "s" : ""}`) : ""}
-                        </p>
-                        <p style={{ margin: "2px 0 0", fontSize: 14, color: T.muted }}>{trip === "internship" ? tr(`En stage à ${city}, comme toi`, `Interning in ${city}, like you`) : tr(`À ${dest.school}, comme toi`, `At ${dest.school}, like you`)}</p>
-                      </div>
-                      {(() => {
-                        const first = curMatches.find(m => m.whatsapp);
-                        return first ? (
-                          <a href={`https://wa.me/${first.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(tr(`Salut ${first.firstName} ! Je t'ai trouvé sur Tu pars où ?, je suis aussi à ${dest.city}.`, `Hi ${first.firstName}! I found you on Tu pars où ?, I'm also in ${cityEn(dest.city)}.`))}`} target="_blank" rel="noopener noreferrer"
-                             style={{ ...waButton, padding: "11px 18px", borderRadius: T.radius, fontSize: 14 }}>
-                            <WhatsAppIcon size={16} /> {tr("Dire bonjour à", "Say hi to")} {first.firstName}
-                          </a>
-                        ) : (
-                          <button onClick={() => scrollTo("matchs")} style={{ padding: "11px 18px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Voir mes matchs", "See my matches")}</button>
-                        );
-                      })()}
-                    </>
-                  ) : (
-                    <>
-                      <div style={{ flex: "1 1 240px" }}>
-                        <p style={{ margin: 0, fontSize: 16, fontWeight: 500, color: T.text }}>{tr(`Tu es le premier à ${city}`, `You're the first in ${city}`)}</p>
-                        <p style={{ margin: "2px 0 0", fontSize: 14, color: T.muted }}>{tr("Envoie le lien à ta promo : on te prévient dès que quelqu'un te rejoint.", "Send the link to your class: we'll let you know as soon as someone joins.")}</p>
-                      </div>
-                      <button onClick={() => scrollTo("matchs")} style={{ padding: "11px 18px", background: T.accent, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" }}>{tr("Inviter des amis", "Invite friends")}</button>
-                    </>
-                  )}
-                </div>
-
-                {/* Deux cartes : prochaine étape + second départ */}
-                <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
-                  {(() => {
-                    const next = CHECKLIST.find(([k]) => !checks[k]);
-                    return (
-                      <div style={{ padding: "20px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg, display: "flex", flexDirection: "column" }}>
-                        <p style={{ margin: "0 0 4px", fontSize: 13, color: T.muted }}>{tr("Ma préparation", "My preparation")} · {doneCount}/{CHECKLIST.length}</p>
-                        <div style={{ height: 6, background: T.bgHover, borderRadius: 3, margin: "8px 0 14px" }}>
-                          <div style={{ height: 6, width: `${(doneCount / CHECKLIST.length) * 100}%`, background: T.green, borderRadius: 3, transition: "width 0.3s" }} />
-                        </div>
-                        {next ? <>
-                          <p style={{ margin: "0 0 14px", fontSize: 16, fontWeight: 500, color: T.text }}>{tr("Prochaine étape :", "Next step:")} {(l => l.charAt(0).toLowerCase() + l.slice(1))(checkLabel(next[0]))}</p>
-                          <div style={{ display: "flex", gap: 16, alignItems: "center", marginTop: "auto" }}>
-                            <button onClick={() => toggle(next[0])} style={{ padding: "9px 14px", background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 14, cursor: "pointer" }}>{tr("C'est fait", "Done")}</button>
-                            <button onClick={() => { setDepartOpen(true); scrollTo("depart"); }} style={{ ...textBtn, color: T.muted }}>{tr("Tout voir", "See all")}</button>
-                          </div>
-                        </> : <p style={{ margin: 0, fontSize: 16, fontWeight: 500, color: T.green }}>{tr("Tout est prêt. Bon voyage !", "All set. Have a great trip!")}</p>}
-                      </div>
-                    );
-                  })()}
-                  {me.secondTrip ? (
-                    <button onClick={() => setTripKey(cur.key === "main" ? "second" : "main")}
-                            style={{ padding: "20px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg, background: T.bgCard, textAlign: "left", cursor: "pointer", display: "flex", flexDirection: "column" }}>
-                      {(() => { const o = trips.find(t => t.key !== cur.key); return <>
-                        <span style={{ fontSize: 13, color: T.muted }}>{tr("Ton autre départ", "Your other trip")} · {TRIP[o.tripType]}</span>
-                        <span style={{ margin: "8px 0 4px", fontFamily: T.serif, fontSize: 22, fontWeight: 600, color: T.text }}>{cityName(o.destination.city)}</span>
-                        <span style={{ fontSize: 14, color: T.muted }}>{o.matches.length} {o.matches.length > 1 ? tr("matchs", "matches") : "match"} · {o.destination.school}</span>
-                        <span style={{ marginTop: "auto", paddingTop: 14, fontSize: 14, color: T.text, textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Voir ce départ", "See this trip")}</span>
-                      </>; })()}
-                    </button>
-                  ) : (
-                    <button onClick={() => { setTripForm("add"); setTimeout(() => document.getElementById("autre-depart")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}
-                            style={{ padding: "20px", border: `1px dashed ${T.borderStrong}`, borderRadius: T.radiusLg, background: T.bgSoft || T.bgHover, textAlign: "left", cursor: "pointer", display: "flex", flexDirection: "column" }}>
-                      <span style={{ fontSize: 13, color: T.muted }}>{tr("Un autre départ ?", "Another trip?")}</span>
-                      <span style={{ margin: "8px 0 4px", fontSize: 16, fontWeight: 500, color: T.text }}>{trip === "internship" ? tr("Tu pars aussi en échange ?", "Also going on exchange?") : tr("Tu fais aussi un stage à l'étranger ?", "Also doing an internship abroad?")}</span>
-                      <span style={{ fontSize: 14, color: T.muted, lineHeight: 1.5 }}>{tr("Ajoute-le pour trouver ceux qui seront dans la même ville que toi.", "Add it to find the people who'll be in the same city as you.")}</span>
-                      <span style={{ marginTop: "auto", paddingTop: 14, fontSize: 14, fontWeight: 500, color: T.accent }}>+ {tr("Ajouter un départ", "Add a trip")}</span>
-                    </button>
-                  )}
-                </div>
-
-                <div style={{ marginTop: 16 }}>
-                  <MapPreview T={T} onOpen={() => go("map")} />
-                </div>
-              </section>
-
-              {/* ── MATCHS ── */}
-              <section id="sec-matchs" style={section}>
-                <h2 style={h2}>{tr("Mes matchs", "My matches")}{trips.length > 1 ? ` · ${city}` : ""}</h2>
+                <div id="sec-matchs" style={{ scrollMarginTop: 100, marginTop: 28 }}>
+                  <h2 style={h2}>{tr("Tes matchs", "Your matches")}</h2>
                 <p style={lead}>
                   {curMatches.length === 0
                     ? (trip === "exchange"
@@ -367,143 +249,89 @@ export default function Dashboard({ T, me, matches, secondMatches = [], StudentC
                       : tr(`${curMatches.length} étudiant${curMatches.length > 1 ? "s" : ""} emlyon à ${dest.city}${trip === "freemover" ? " ou dans ton université" : ""}.`,
                            `${curMatches.length} emlyon student${curMatches.length > 1 ? "s" : ""} in ${city}${trip === "freemover" ? " or at your university" : ""}.`)}
                 </p>
-                {curMatches.length > 0 && (
-                  <div style={{ borderTop: `1px solid ${T.border}` }}>
-                    {[...curMatches].sort((a, b) => newIds.has(b.id) - newIds.has(a.id)).map(s => (
-                      <StudentCard key={s.id} student={s} isNew={newIds.has(s.id)} />
-                    ))}
+                  {curMatches.length > 0 && (
+                    <div style={{ borderTop: `1px solid ${T.border}` }}>
+                      {[...curMatches].sort((a, b) => newIds.has(b.id) - newIds.has(a.id)).map(s => (
+                        <StudentCard key={s.id} student={s} isNew={newIds.has(s.id)} />
+                      ))}
+                    </div>
+                  )}
+                  <div style={{ marginTop: 20 }}>
+                    <ShareBar T={T} {...shareProps} />
                   </div>
-                )}
-                {trips.length > 1 && (
-                  <button onClick={() => { setTripKey(cur.key === "main" ? "second" : "main"); scrollTo("apercu"); }} style={{ ...textBtn, marginTop: 16 }}>
-                    {tr("Voir mes matchs à", "See my matches in")} {cityName(trips.find(t => t.key !== cur.key).destination.city)}
-                  </button>
-                )}
-                <div style={{ marginTop: 32 }}>
-                  <ShareBar T={T} {...shareProps} />
                 </div>
               </section>
 
-              {/* ── DÉPART ── */}
-              <section id="sec-depart" style={section}>
-                <button onClick={() => setDepartOpen(o => !o)} aria-expanded={departOpen} aria-controls="depart-list"
-                        style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }}>
-                  <h2 style={{ ...h2, margin: 0 }}>{tr("Mon départ", "My departure")}</h2>
-                  <span style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 14, color: T.muted }}>
-                    {doneCount} / {CHECKLIST.length}
-                    <span aria-hidden="true" style={{ display: "inline-block", width: 9, height: 9, borderRight: `2px solid ${T.muted}`, borderBottom: `2px solid ${T.muted}`, transform: departOpen ? "rotate(225deg) translate(-2px,-2px)" : "rotate(45deg)", transition: "transform 0.2s" }} />
-                  </span>
-                </button>
-                {departOpen && <>
-                <p style={{ ...lead, marginTop: 6 }}>{tr("Les étapes à ne pas oublier. Coche-les au fur et à mesure.", "The steps not to forget. Tick them off as you go.")}</p>
-                <div id="depart-list" style={{ borderTop: `1px solid ${T.border}` }}>
-                  {CHECKLIST.map(([k, label]) => {
-                    const on = !!checks[k];
-                    return (
-                      <label key={k} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", cursor: "pointer", borderBottom: `1px solid ${T.border}` }}>
-                        <input type="checkbox" checked={on} onChange={() => toggle(k)} style={{ width: 18, height: 18, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
-                        <span style={{ fontSize: 15, color: on ? T.faint : T.text, textDecoration: on ? "line-through" : "none" }}>{checkLabel(k)}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-                <p style={{ fontSize: 13, color: T.faint, margin: "12px 0 0" }}>{tr("Enregistré sur cet appareil.", "Saved on this device.")}</p>
-                </>}
-              </section>
-
-              {/* ── PROFIL ── */}
-              <section id="sec-profil" style={{ ...section, borderBottom: "none", marginBottom: 0, paddingBottom: 0 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-                  <h2 style={h2}>{tr("Mon profil", "My profile")}</h2>
+              {/* ── PROFIL : une carte compacte à droite ── */}
+              <aside id="sec-profil" className="tpo-space-side" style={{ scrollMarginTop: 100, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 20 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 12 }}>
+                  <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: T.text }}>{tr("Mon profil", "My profile")}</h2>
                   {!editing && <button onClick={() => { setEditing(true); setSaved(false); }} style={textBtn}>{tr("Modifier", "Edit")}</button>}
                 </div>
-                <p style={lead}>
-                  {editing ? tr("Modifie tes informations puis enregistre.", "Edit your details, then save.") : tr("Ce que tes matchs voient de toi. Ton email n'est jamais affiché.", "What your matches see about you. Your email is never shown.")}
-                  {saved && !editing && <span style={{ color: T.green }}> {tr("Modifications enregistrées.", "Changes saved.")}</span>}
-                </p>
+                {saved && !editing && <p style={{ margin: "0 0 10px", fontSize: 13, color: T.green }}>{tr("Modifications enregistrées.", "Changes saved.")}</p>}
                 {editing ? (
                   <ProfileForm me={me} onCancel={() => setEditing(false)}
                                onSave={async f => { await onSaveProfile(f); setEditing(false); setSaved(true); }} />
-                ) : (
-                <dl style={{ margin: 0, borderTop: `1px solid ${T.border}` }}>
-                  {(() => { const mt = me.tripType || "exchange", md = me.destination; return [
-                    [tr("Nom", "Name"), `${me.firstName} ${me.lastName}`],
-                    ["Type", TRIP[mt]],
-                    [mt === "internship" ? tr("Entreprise", "Company") : "Destination", `${md.school}, ${cityName(md.city)} (${countryName(md.country)})`],
-                    ["Email", me.email],
-                    ["WhatsApp", me.whatsapp || "—"],
-                    [mt === "internship" ? tr("Période", "Period") : tr("Semestre", "Semester"), mt !== "exchange" && me.semester === "double" ? tr("Année complète (2026–2027)", "Full year (2026–2027)") : SEM_FULL[me.semester] || me.semester],
-                    [tr("Je cherche", "Looking for"), (me.lookingFor || []).map(lf => LOOKING[lf] || lf).join(", ") || "—"],
-                  ]; })().map(([label, value]) => (
-                    <div key={label} className="tpo-row" style={{ padding: "14px 0", borderBottom: `1px solid ${T.border}` }}>
-                      <dt style={{ fontSize: 14, color: T.muted }}>{label}</dt>
-                      <dd style={{ margin: 0, fontSize: 15, color: T.text, overflowWrap: "anywhere" }}>{value}</dd>
+                ) : (() => {
+                  const mt = me.tripType || "exchange", md = me.destination;
+                  const row = { margin: "0 0 8px", fontSize: 14, color: T.text, lineHeight: 1.5, overflowWrap: "anywhere" };
+                  return (
+                    <div>
+                      <p style={{ ...row, fontWeight: 500 }}>{me.firstName} {me.lastName}</p>
+                      <p style={row}><span style={{ color: T.muted }}>WhatsApp · </span>{me.whatsapp || "—"}</p>
+                      <p style={row}><span style={{ color: T.muted }}>{TRIP[mt]} · </span>{md.school}, {cityName(md.city)}
+                        <span style={{ color: T.muted }}> · {mt !== "exchange" && me.semester === "double" ? tr("Année complète", "Full year") : (me.semester === "double" ? tr("Double diplôme", "Double degree") : me.semester === "spring" ? "Spring" : "Fall")}</span></p>
                     </div>
-                  ))}
-                </dl>
-                )}
+                  );
+                })()}
 
                 {/* Second départ */}
-                <div id="autre-depart" style={{ marginTop: 32, scrollMarginTop: 120 }}>
-                  <h3 style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 600, color: T.text }}>{tr("Autre départ", "Other trip")}</h3>
+                <div id="autre-depart" style={{ scrollMarginTop: 100, marginTop: 4 }}>
                   {tripForm ? (
-                    <div style={{ marginTop: 16 }}>
+                    <div style={{ marginTop: 12, paddingTop: 16, borderTop: `1px solid ${T.border}` }}>
                       <TripForm trip={tripForm === "edit" ? me.secondTrip : null} defaultType={(me.tripType || "exchange") === "internship" ? "exchange" : "internship"}
                                 onCancel={() => setTripForm(false)}
                                 onSave={async t => { await onSaveSecondTrip(t); setTripForm(false); setTripKey("second"); }}
                                 onRemove={async () => { await onSaveSecondTrip(null); setTripForm(false); setTripKey("main"); }} />
                     </div>
                   ) : me.secondTrip ? (
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 0", borderBottom: `1px solid ${T.border}` }}>
-                      <span style={{ fontSize: 15, color: T.text }}>{TRIP[me.secondTrip.tripType]} · {me.secondTrip.destination.school}, {cityName(me.secondTrip.destination.city)}</span>
-                      <button onClick={() => setTripForm("edit")} style={textBtn}>{tr("Modifier", "Edit")}</button>
-                    </div>
+                    <p style={{ margin: "0 0 8px", fontSize: 14, color: T.text, lineHeight: 1.5 }}>
+                      <span style={{ color: T.muted }}>{TRIP[me.secondTrip.tripType]} · </span>{me.secondTrip.destination.school}, {cityName(me.secondTrip.destination.city)}{" "}
+                      <button onClick={() => setTripForm("edit")} style={{ ...textBtn, fontSize: 13, color: T.muted }}>{tr("modifier", "edit")}</button>
+                    </p>
                   ) : (
-                    <>
-                      <p style={{ margin: "0 0 12px", fontSize: 14, color: T.muted, lineHeight: 1.6 }}>{tr("Tu fais un échange et un stage ? Ajoute ton second départ pour avoir aussi des matchs là-bas.", "Doing both an exchange and an internship? Add your second trip to get matches there too.")}</p>
-                      <button onClick={() => setTripForm("add")} style={{ padding: "10px 16px", background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 14, cursor: "pointer" }}>+ {tr("Ajouter un départ", "Add a trip")}</button>
-                    </>
+                    <button onClick={() => setTripForm("add")} style={{ ...textBtn, fontSize: 14, color: T.muted }}>+ {tr("Ajouter un autre départ", "Add another trip")}</button>
                   )}
                 </div>
 
-                <div style={{ marginTop: 32, padding: "18px 20px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg }}>
-                  <label style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: mapBusy ? "default" : "pointer" }}>
-                    <input type="checkbox" checked={showOnMap} disabled={mapBusy} onChange={e => setVisibility(e.target.checked)} style={{ width: 18, height: 18, marginTop: 2, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
-                    <span>
-                      <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Apparaître sur la carte", "Appear on the map")}</span>
-                      <span style={{ display: "block", fontSize: 14, color: T.muted, lineHeight: 1.6, marginTop: 2 }}>
-                        {tr("Les étudiants emlyon connectés voient ton prénom, l'initiale de ton nom, ton université ou entreprise et ton semestre.", "Logged-in emlyon students see your first name, the initial of your last name, your university or company and your semester.")}
-                      </span>
-                    </span>
+                {/* Carte : deux cases, sans pavé de texte */}
+                <div style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${T.border}`, display: "flex", flexDirection: "column", gap: 10 }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: T.text, cursor: mapBusy ? "default" : "pointer" }}>
+                    <input type="checkbox" checked={showOnMap} disabled={mapBusy} onChange={e => setVisibility(e.target.checked)} style={{ width: 17, height: 17, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
+                    {tr("Visible sur la carte", "Visible on the map")}
                   </label>
-                  <label style={{ display: "flex", alignItems: "flex-start", gap: 12, marginTop: 16, paddingTop: 16, borderTop: `1px solid ${T.border}`, cursor: mapBusy || !showOnMap ? "default" : "pointer", opacity: showOnMap ? 1 : 0.5 }}>
-                    <input type="checkbox" checked={showFullName} disabled={mapBusy || !showOnMap} onChange={e => saveMap({ fullName: e.target.checked })} style={{ width: 18, height: 18, marginTop: 2, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
-                    <span>
-                      <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Afficher mon nom de famille en entier", "Show my full last name")}</span>
-                      <span style={{ display: "block", fontSize: 14, color: T.muted, lineHeight: 1.6, marginTop: 2 }}>
-                        {tr("Pour qu'on te retrouve plus facilement. Tu apparais comme", "So people can find you more easily. You appear as")} {tr("«", "\u201c")} {showFullName ? fullName : initialName} {tr("».", "\u201d.")}
-                      </span>
-                    </span>
+                  <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: T.text, cursor: mapBusy || !showOnMap ? "default" : "pointer", opacity: showOnMap ? 1 : 0.5 }}>
+                    <input type="checkbox" checked={showFullName} disabled={mapBusy || !showOnMap} onChange={e => saveMap({ fullName: e.target.checked })} style={{ width: 17, height: 17, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
+                    <span>{tr("Nom complet", "Full name")} <span style={{ color: T.muted }}>({showFullName ? fullName : initialName})</span></span>
                   </label>
-                  {mapError && <p style={{ margin: "10px 0 0", fontSize: 14, color: T.red }}>{mapError}</p>}
+                  {mapError && <p style={{ margin: 0, fontSize: 13, color: T.red }}>{mapError}</p>}
                 </div>
 
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 24, marginTop: 32 }}>
-                  <button onClick={onLogout} style={textBtn}>{tr("Se déconnecter", "Log out")}</button>
-                  {!confirmDelete && <button onClick={() => setConfirmDelete(true)} style={{ ...textBtn, color: T.muted }}>{tr("Supprimer mon inscription", "Delete my registration")}</button>}
-                  <button onClick={() => go("privacy")} style={{ ...textBtn, color: T.muted }}>{tr("Confidentialité", "Privacy")}</button>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 16, marginTop: 16, paddingTop: 16, borderTop: `1px solid ${T.border}` }}>
+                  <button onClick={onLogout} style={{ ...textBtn, fontSize: 13 }}>{tr("Se déconnecter", "Log out")}</button>
+                  {!confirmDelete && <button onClick={() => setConfirmDelete(true)} style={{ ...textBtn, fontSize: 13, color: T.muted }}>{tr("Supprimer mon compte", "Delete my account")}</button>}
+                  <button onClick={() => go("privacy")} style={{ ...textBtn, fontSize: 13, color: T.muted }}>{tr("Confidentialité", "Privacy")}</button>
                 </div>
                 {confirmDelete && (
-                  <div style={{ marginTop: 20, padding: "18px 20px", border: `1px solid ${T.borderStrong}`, borderRadius: T.radiusLg }}>
-                    <p style={{ margin: "0 0 14px", fontSize: 15, color: T.text, lineHeight: 1.6 }}>{tr("Supprimer ton inscription ? Tes matchs ne te verront plus. C'est définitif.", "Delete your registration? Your matches won't see you anymore. This can't be undone.")}</p>
-                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                      <button onClick={onDelete} style={{ padding: "10px 16px", background: T.red, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Supprimer", "Delete")}</button>
-                      <button onClick={() => setConfirmDelete(false)} style={{ padding: "10px 16px", background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 14, cursor: "pointer" }}>{tr("Annuler", "Cancel")}</button>
+                  <div style={{ marginTop: 14 }}>
+                    <p style={{ margin: "0 0 10px", fontSize: 14, color: T.text, lineHeight: 1.5 }}>{tr("Supprimer ton compte ? C'est définitif.", "Delete your account? This can't be undone.")}</p>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button onClick={onDelete} style={{ padding: "8px 14px", background: T.red, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 13, fontWeight: 500, cursor: "pointer" }}>{tr("Supprimer", "Delete")}</button>
+                      <button onClick={() => setConfirmDelete(false)} style={{ padding: "8px 14px", background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 13, cursor: "pointer" }}>{tr("Annuler", "Cancel")}</button>
                     </div>
                   </div>
                 )}
-              </section>
-            </div>
+              </aside>
           </div>
         );
 }

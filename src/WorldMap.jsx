@@ -440,9 +440,6 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
 
             {selected && renderPanel()}
 
-            <p style={{ margin: "8px 0 0", fontSize: 12, color: T.faint }}>
-              {tr("Glisse pour te déplacer · molette, pincement ou double-clic pour zoomer", "Drag to move · scroll, pinch or double-click to zoom")}
-            </p>
 
             {myDest && (
               <p style={{ margin: "10px 0 0", fontSize: 13, color: T.muted, lineHeight: 1.6 }}>
@@ -455,43 +452,12 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
               </p>
             )}
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10, marginTop: 10 }}>
-              <div style={{ ...card, padding: 20 }}>
-                <p style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 500, color: T.text }}>Top destinations</p>
-                {cities.slice(0, 5).map((c, i) => (
-                  <div key={c.country + c.city} onClick={() => { const [x, y] = cityPos(c); animateTo([x - 60, y - 26, 120, 52]); setSelected(c); }}
-                       style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", fontSize: 14, color: isMine(c) ? MINE : T.text, cursor: "pointer", borderTop: i ? `1px solid ${T.border}` : "none" }}>
-                    <span>{i + 1}. {cityName(c.city)} <span style={{ color: T.faint }}>· {countryName(c.country)}</span></span>
-                    <strong>{c.n}</strong>
-                  </div>
-                ))}
-                {!cities.length && <p style={{ margin: 0, fontSize: 14, color: T.muted }}>{tr("Pas encore assez d'inscrits.", "Not enough sign-ups yet.")}</p>}
-              </div>
-
-              <div style={{ ...card, padding: 20 }}>
-                <p style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Par continent", "By continent")}</p>
-                {continents.map(([name, n]) => (
-                  <div key={name} style={{ marginBottom: 10 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: T.text, marginBottom: 4 }}>
-                      <span>{contName(name)}</span><span style={{ color: T.muted }}>{Math.round((n / shown) * 100)}{tr(" %", "%")}</span>
-                    </div>
-                    <div style={{ height: 6, background: T.bgHover, borderRadius: 3 }}>
-                      <div style={{ height: 6, width: `${(n / shown) * 100}%`, background: RED, borderRadius: 3 }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ marginTop: 10 }}>
+            <div style={{ marginTop: 20 }}>
               <ShareBar T={T} url={SITE_URL} message={mapMessage()}
                         title={tr("Partage la carte", "Share the map")}
                         subtitle={tr("Le lien ouvre la page d'accueil du site.", "The link opens the site's home page.")} />
             </div>
 
-            <p style={{ marginTop: 16, fontSize: 12, color: T.faint, textAlign: "center" }}>
-              {tr(`${shown} étudiants · ${cities.length} villes · ${new Set(cities.map(c => c.country)).size} pays`, `${shown} students · ${cities.length} cities · ${new Set(cities.map(c => c.country)).size} countries`)}
-            </p>
           </>
         )}
       </div>

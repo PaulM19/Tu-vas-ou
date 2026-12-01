@@ -332,9 +332,10 @@ const NAV_ICONS = {
 };
 function BottomNav({ go, registered, screen, section }) {
     const items = registered
-          ? [["home", tr("Accueil", "Home"), "home", null], ["map", tr("Carte", "Map"), "globe", null], ["matches", "Matchs", "users", "matchs"], ["matches", tr("Profil", "Profile"), "user", "profil"]]
+          ? [["matches", "Matchs", "users", "matchs"], ["map", tr("Carte", "Map"), "globe", null], ["matches", tr("Profil", "Profile"), "user", "profil"]]
           : [["home", tr("Accueil", "Home"), "home", null], ["map", tr("Carte", "Map"), "globe", null], ["lookup", tr("Connexion", "Log in"), "login", null], ["register", tr("S'inscrire", "Sign up"), "plus", null]];
-    const isActive = (s, sec) => screen === s && (s !== "matches" || (sec === "profil") === (section === "profil"));
+    const cur = screen === "home" && registered ? "matches" : screen;
+    const isActive = (s, sec) => cur === s && (s !== "matches" || (sec === "profil") === (section === "profil"));
     return (
           <nav className="tpo-bottomnav" aria-label={tr("Navigation principale", "Main navigation")}>
             {items.map(([s, label, icon, sec]) => {
@@ -866,7 +867,8 @@ export default function App() {
   }
 
   // Chaque écran, puis la barre d'onglets du téléphone
-  const view = (() => {
+  // Connecté : l'accueil, c'est directement son espace (une seule page à comprendre)
+  const view = ((screen) => {
   // Accroche de l'accueil : destination tapée ou ville touchée sur le globe
   function pickHome(d) {
         const city = (mapCities || []).find(c => c.city === d.city && c.country === d.country);
@@ -923,7 +925,6 @@ export default function App() {
           <Page go={go} registered={registered} width={1080} center>
             <div className="tpo-hero">
               <div>
-                <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px" }}>emlyon GBBA · {tr("Promo 2026–2027", "Class of 2026–2027")}</p>
                 <h1 style={{ fontFamily: T.serif, fontSize: "clamp(36px, 5.5vw, 52px)", fontWeight: 600, color: T.text, margin: "0 0 20px", lineHeight: 1.1, letterSpacing: "-0.8px" }}>
                   {tr("Tu pars où en échange\u00a0?", "Where are you going abroad?")}
                 </h1>
@@ -934,16 +935,13 @@ export default function App() {
                 {/* Comment ça marche, en 3 étapes */}
                 <ol style={{ listStyle: "none", padding: 0, margin: "0 0 28px", display: "flex", flexDirection: "column", gap: 12, maxWidth: 460 }}>
                   {[
-                    [tr("Inscris-toi avec ton email emlyon", "Sign up with your emlyon email"), tr("Tu reçois un code, pas de mot de passe.", "You get a code, no password.")],
-                    [tr("Indique où tu pars", "Say where you're going"), tr("Échange, freemover ou stage.", "Exchange, freemover or internship.")],
-                    [tr("Contacte tes matchs sur WhatsApp", "Message your matches on WhatsApp"), tr("Les étudiants qui partent au même endroit.", "The students going to the same place.")],
-                  ].map(([title, sub], i) => (
-                    <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+                    tr("Inscris-toi avec ton email emlyon", "Sign up with your emlyon email"),
+                    tr("Indique où tu pars", "Say where you're going"),
+                    tr("Contacte tes matchs sur WhatsApp", "Message your matches on WhatsApp"),
+                  ].map((title, i) => (
+                    <li key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
                       <span aria-hidden="true" style={{ flexShrink: 0, width: 28, height: 28, borderRadius: "50%", background: T.navySoft, color: T.navy, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 600 }}>{i + 1}</span>
-                      <span>
-                        <span style={{ display: "block", fontSize: 16, fontWeight: 500, color: T.text }}>{title}</span>
-                        <span style={{ display: "block", fontSize: 14, color: T.muted, marginTop: 1 }}>{sub}</span>
-                      </span>
+                      <span style={{ fontSize: 16, fontWeight: 500, color: T.text }}>{title}</span>
                     </li>
                   ))}
                 </ol>
@@ -971,7 +969,6 @@ export default function App() {
                     <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: T.muted, marginTop: 2 }}>{tr("Je suis déjà inscrit", "I've already signed up")}</span>
                   </button>
                 </div>
-                <p style={{ fontSize: 13, color: T.faint, margin: "12px 0 0" }}>{tr("1 minute · gratuit · réservé aux étudiants emlyon", "1 minute · free · emlyon students only")}</p>
                 <p style={{ fontSize: 14, color: T.muted, margin: "24px 0 0" }}>
                   {stats && typeof stats.total === "number" ? tr(`${stats.total} étudiants inscrits · ${stats.countries} pays`, `${stats.total} students signed up · ${stats.countries} countries`) : " "}
                 </p>
@@ -985,7 +982,6 @@ export default function App() {
   // ── REGISTER ──
   const stepHeader = (n, title, sub) => (
         <>
-          <p style={eyebrow}>{tr(`Étape ${n} sur 4`, `Step ${n} of 4`)}</p>
           <h2 style={h2Style}>{title}</h2>
           {sub && <p style={{ fontSize: 15, color: T.muted, margin: "0 0 32px", lineHeight: 1.6 }}>{sub}</p>}
         </>
@@ -1017,8 +1013,8 @@ export default function App() {
                 <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", margin: "8px 0" }}>
                   <input type="checkbox" checked={form.consent} onChange={e => setForm(f => ({ ...f, consent: e.target.checked }))} style={{ marginTop: 3, width: 16, height: 16, flexShrink: 0, cursor: "pointer", accentColor: T.navy }} />
                   <span style={{ fontSize: 13, color: T.muted, lineHeight: 1.6 }}>
-                    {tr("J'accepte que mes coordonnées soient partagées avec mes matchs (étudiants emlyon de la même université ou entreprise, ou de la même ville pour un stage ou un freemover), que mon prénom, mon université ou entreprise et mon semestre apparaissent sur la carte pour les étudiants connectés, et que l'équipe utilise mes informations pour me recommander les bons plans de ma ville.",
-                        "I agree that my contact details are shared with my matches (emlyon students at the same university or company, or in the same city for an internship or freemover), that my first name, university or company and semester appear on the map for logged-in students, and that the team uses my information to recommend good tips for my city.")}{" "}
+                    {tr("J'accepte que mes matchs voient mon WhatsApp, que mon prénom apparaisse sur la carte et de recevoir des bons plans pour ma ville.",
+                        "I agree that my matches see my WhatsApp, that my first name appears on the map, and to receive tips for my city.")}{" "}
                     <span onClick={e => { e.preventDefault(); go("privacy"); }} style={{ color: T.text, textDecoration: "underline", cursor: "pointer" }}>{tr("En savoir plus", "Learn more")}</span>
                   </span>
                 </label>
@@ -1078,20 +1074,6 @@ export default function App() {
                     {semesterOptions(form.tripType).map(o => (
                       <SemCard key={o.val} {...o} active={form.semester === o.val} onClick={() => setForm(f => ({ ...f, semester: o.val }))} />
                     ))}
-                  </div>
-                </div>
-                <div>
-                  <p style={{ fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 12px" }}>{tr("Je cherche", "I'm looking for")} <span style={{ fontWeight: 400, color: T.faint }}>{tr("(facultatif)", "(optional)")}</span></p>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {lookingOptions().map(([val, label]) => {
-                      const active = form.lookingFor.includes(val);
-                      return (
-                        <button key={val} aria-pressed={active} onClick={() => setForm(f => ({ ...f, lookingFor: active ? f.lookingFor.filter(x => x !== val) : [...f.lookingFor, val] }))}
-                                style={{ padding: "8px 16px", fontSize: 14, borderRadius: 99, background: active ? T.navy : T.bgCard, color: active ? "#fff" : T.text, border: `1px solid ${active ? T.navy : T.borderStrong}`, cursor: "pointer", transition: "all 0.12s" }}>
-                          {label}
-                        </button>
-                      );
-                    })}
                   </div>
                 </div>
                 <button onClick={() => step2Valid() && setRegStep(4)} disabled={!step2Valid()} style={btnPrimary(step2Valid())}>
@@ -1229,7 +1211,7 @@ if (screen === "map") {
         );
   
     return null;
-  })();
+  })(screen === "home" && registered ? "matches" : screen);
 
   return (
         <>
