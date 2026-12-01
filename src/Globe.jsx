@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { tr } from "./i18n";
 import { geoOrthographic, geoPath, geoDistance, geoInterpolate } from "d3-geo";
 import { feature } from "topojson-client";
 import land110 from "world-atlas/land-110m.json"; // contours des terres, Natural Earth (domaine public)
@@ -245,7 +246,7 @@ export default function Globe({ cities, isMine, selected, onSelect, zoomable = t
   };
 
   return (
-    <canvas ref={canvasRef} aria-label="Globe des destinations : glisse pour le faire tourner"
+    <canvas ref={canvasRef} aria-label={tr("Globe des destinations : glisse pour le faire tourner", "Destinations globe: drag to rotate")}
             style={{ width: "100%", height: "100%", display: "block", touchAction, cursor: "grab" }}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
   );

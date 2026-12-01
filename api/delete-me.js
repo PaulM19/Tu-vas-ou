@@ -1,4 +1,5 @@
 import { requireUser, clearSessionCookie } from "./_lib/auth.js";
+import { localize } from "./_lib/i18n.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 const DOMAIN = "@edu.em-lyon.com";
@@ -18,6 +19,7 @@ async function sbFetch(path, options = {}) {
 }
 
 export default async function handler(req, res) {
+  localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
 
 // On ne peut supprimer que son propre compte : l'email vient du jeton de session.

@@ -1,9 +1,11 @@
 import { requireUser } from "./_lib/auth.js";
 import { sbFetch, loadMe, geocode, checkDestination } from "./_lib/students.js";
+import { localize } from "./_lib/i18n.js";
 
 const DOMAIN = "@edu.em-lyon.com";
 
 export default async function handler(req, res) {
+  localize(req, res);
     if (req.method !== "POST") return res.status(405).end();
 
     const { firstName, lastName, whatsapp, semester, lookingFor, destination } = req.body || {};

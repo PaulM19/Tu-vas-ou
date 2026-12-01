@@ -1,5 +1,6 @@
 import { signSession, safeEqual, setSessionCookie } from "./_lib/auth.js";
 import { isDemo } from "./_lib/demo.js";
+import { localize } from "./_lib/i18n.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -19,6 +20,7 @@ async function sbFetch(path, options = {}) {
 }
 
 export default async function handler(req, res) {
+  localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
 
   const { email, code } = req.body || {};

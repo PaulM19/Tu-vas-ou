@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { isDemo, DEMO_CODE } from "./_lib/demo.js";
+import { localize, wantsEnglish } from "./_lib/i18n.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -43,6 +44,7 @@ async function sendEmail(to, subject, html) {
 }
 
 export default async function handler(req, res) {
+  localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
 
   const { email } = req.body || {};
@@ -86,17 +88,19 @@ export default async function handler(req, res) {
     body: JSON.stringify({ email: cleanEmail, code, expires_at: expiresAt }),
   });
 
+  const en = wantsEnglish(req);
+  const L = (fr, eng) => (en ? eng : fr);
   const sent = await sendEmail(
     cleanEmail,
-    `Ton code de vérification : ${code}`,
+    L(`Ton code de vérification : ${code}`, `Your verification code: ${code}`),
     `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:420px;margin:0 auto;padding:2rem 1rem;color:#111110">
       <p style="font-size:13px;font-weight:600;color:#6f6f6b;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px">Tu pars où en échange ?</p>
-      <h1 style="font-size:22px;font-weight:700;margin:0 0 8px;letter-spacing:-0.3px">Vérifie ton adresse</h1>
-      <p style="color:#6f6f6b;font-size:14px;line-height:1.6;margin:0 0 2rem">Entre ce code dans l'application pour confirmer que tu es bien étudiant emlyon.</p>
+      <h1 style="font-size:22px;font-weight:700;margin:0 0 8px;letter-spacing:-0.3px">${L('Vérifie ton adresse', 'Verify your address')}</h1>
+      <p style="color:#6f6f6b;font-size:14px;line-height:1.6;margin:0 0 2rem">${L("Entre ce code dans l'application pour confirmer que tu es bien étudiant emlyon.", "Enter this code in the app to confirm you're an emlyon student.")}</p>
       <div style="background:#f5f4f0;border-radius:12px;padding:2rem;text-align:center;margin-bottom:2rem">
         <p style="font-size:48px;font-weight:700;letter-spacing:16px;margin:0;color:#111110">${code}</p>
       </div>
-      <p style="color:#9e9e9e;font-size:12px;margin:0">Expire dans 10 minutes. Si tu n'as pas demandé ce code, ignore cet email.</p>
+      <p style="color:#9e9e9e;font-size:12px;margin:0">${L("Expire dans 10 minutes. Si tu n'as pas demandé ce code, ignore cet email.", "Expires in 10 minutes. If you didn't ask for this code, ignore this email.")}</p>
     </div>`
   );
 

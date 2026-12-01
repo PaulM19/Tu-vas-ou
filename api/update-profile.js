@@ -1,8 +1,10 @@
 import { requireUser } from "./_lib/auth.js";
 import { sbFetch, loadMe, geocode, checkDestination } from "./_lib/students.js";
+import { localize } from "./_lib/i18n.js";
 
 // Modifie le profil de l'étudiant connecté. L'email ne change pas : il vient du jeton de session.
 export default async function handler(req, res) {
+  localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
 
   const cleanEmail = requireUser(req, res);

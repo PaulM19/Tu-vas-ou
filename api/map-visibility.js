@@ -1,10 +1,12 @@
 import { requireUser } from "./_lib/auth.js";
+import { localize } from "./_lib/i18n.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
 // Réglages de la carte : apparaître ou non (show), et afficher son nom complet ou seulement l'initiale (fullName).
 // On ne peut changer que ses propres réglages (email du jeton de session).
 export default async function handler(req, res) {
+  localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
 
   const cleanEmail = requireUser(req, res);

@@ -1,7 +1,9 @@
 import { requireUser, signSession, setSessionCookie, clearSessionCookie } from "./_lib/auth.js";
 import { sbFetch, loadMe } from "./_lib/students.js";
+import { localize } from "./_lib/i18n.js";
 
 export default async function handler(req, res) {
+  localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
 
   // Déconnexion : efface le cookie de session sur cet appareil.

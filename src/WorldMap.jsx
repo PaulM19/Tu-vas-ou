@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MAP_W, MAP_H, CITY_POS } from "./mapData";
-import { ShareBar, SITE_URL, MAP_MESSAGE } from "./share";
+import { ShareBar, SITE_URL, mapMessage } from "./share";
+import { tr, cityName, countryName } from "./i18n";
 
 // Une ville n'apparaît que si au moins MIN_SHOW étudiants y partent (avec le filtre de semestre choisi).
 // À 1, toutes les villes sont visibles. Passer à 2 masque les villes où un étudiant est seul
@@ -16,6 +17,8 @@ function project(lat, lng) {
   const y = p * (1.007226 + p2 * (0.015085 + p4 * (-0.044475 + 0.028874 * p2 - 0.005916 * p4)));
   return [500 + 185 * x, 255.07 - 185 * y];
 }
+const CONT_EN = { "Amérique du Nord": "North America", "Amérique du Sud": "South America", "Océanie": "Oceania", "Europe": "Europe", "Asie": "Asia", "Afrique": "Africa" };
+const contName = n => tr(n, CONT_EN[n] || n);
 // Continent approximatif à partir des coordonnées (pour la répartition « Par continent »)
 function continentOf(lat, lng) {
   if (lng < -30) return lat > 13 ? "Amérique du Nord" : "Amérique du Sud";
@@ -63,7 +66,7 @@ const EARTH_FLAT = "/earth-flat.jpg";
 
 // Cadrages de la carte : x, y, largeur, hauteur (dans le repère de mapData)
 const VIEWS = {
-  monde: { label: "Monde", box: [0, 0, MAP_W, MAP_H] },
+  monde: { get label() { return tr("Monde", "World"); }, box: [0, 0, MAP_W, MAP_H] },
   europe: { label: "Europe", box: [398, 38, 256, 112] },
 };
 
@@ -85,11 +88,11 @@ function fitBox([x, y, w, h]) {
   return clampBox([x + w / 2 - W / 2, y + h / 2 - (W * RATIO) / 2, W]);
 }
 
-const SEMESTERS = [
-  ["all", "Tous"],
+const semesters = () => [
+  ["all", tr("Tous", "All")],
   ["fall", "Fall"],
   ["spring", "Spring"],
-  ["double", "Double diplôme"],
+  ["double", tr("Double diplôme", "Double degree")],
 ];
 
 // myDest : { city, country } de l'étudiant connecté (ou null)
@@ -215,7 +218,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   const toggleFullName = async v => {
     setNameBusy(true); setNameError("");
     try { await onMapSettings({ fullName: v }); setReload(x => x + 1); }
-    catch (e) { setNameError(e.message || "Impossible d'enregistrer ton choix. Réessaie."); }
+    catch (e) { setNameError(e.message || tr("Impossible d'enregistrer ton choix. Réessaie.", "Couldn't save your choice. Try again.")); }
     setNameBusy(false);
   };
   useEffect(() => {
@@ -230,7 +233,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
     fetch("/api/map")
       .then(r => (r.ok ? r.json() : Promise.reject()))
       .then(setData)
-      .catch(() => setError("Impossible de charger la carte. Réessaie plus tard."));
+      .catch(() => setError(tr("Impossible de charger la carte. Réessaie plus tard.", "Couldn't load the map. Try again later.")));
   }, []);
 
   const isMine = c => !!myDest && c.city === myDest.city && c.country === myDest.country;
@@ -275,28 +278,28 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
               const entry = (people || []).find(c => c.city === selected.city && c.country === selected.country);
               const list = (entry?.people || []).filter(p => sem === "all" || p.semester === sem);
               const hidden = Math.max(0, selected.n - list.length);
-              const SEM = { fall: "Fall", spring: "Spring", double: "Double diplôme" };
+              const SEM = { fall: "Fall", spring: "Spring", double: tr("Double diplôme", "Double degree") };
               return (
                 <div style={{ ...card, padding: "18px 20px", marginTop: 10, ...extra }}>
-                  <p style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 500, color: T.text }}>{selected.city} <span style={{ color: T.muted, fontWeight: 400 }}>· {selected.country}</span></p>
-                  <p style={{ margin: "0 0 12px", fontSize: 14, color: T.muted }}>{selected.n} étudiant{selected.n > 1 ? "s" : ""}{sem !== "all" ? " ce semestre" : ""}</p>
+                  <p style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 500, color: T.text }}>{cityName(selected.city)} <span style={{ color: T.muted, fontWeight: 400 }}>· {countryName(selected.country)}</span></p>
+                  <p style={{ margin: "0 0 12px", fontSize: 14, color: T.muted }}>{selected.n} {tr("étudiant", "student")}{selected.n > 1 ? "s" : ""}{sem !== "all" ? tr(" ce semestre", " this semester") : ""}</p>
                   {!token ? (
                     <p style={{ margin: 0, fontSize: 14, color: T.muted }}>
                       {onLogin
-                        ? <><button onClick={onLogin} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Connecte-toi</button> pour voir qui part dans cette ville.</>
-                        : "Connecte-toi pour voir qui part dans cette ville."}
+                        ? <><button onClick={onLogin} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Connecte-toi", "Log in")}</button> {tr("pour voir qui part dans cette ville.", "to see who's going to this city.")}</>
+                        : tr("Connecte-toi pour voir qui part dans cette ville.", "Log in to see who's going to this city.")}
                     </p>
                   ) : people === null ? (
-                    <p style={{ margin: 0, fontSize: 14, color: T.faint }}>Chargement…</p>
+                    <p style={{ margin: 0, fontSize: 14, color: T.faint }}>{tr("Chargement…", "Loading…")}</p>
                   ) : (
                     <>
                       {list.map((p, i) => (
                         <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: `1px solid ${T.border}`, fontSize: 14 }}>
-                          <span style={{ color: T.text }}>{p.name}{p.me && <span style={{ color: T.muted }}> (toi)</span>}</span>
-                          <span style={{ color: T.muted, textAlign: "right", minWidth: 0 }}>{p.tripType === "internship" ? `Stage · ${p.school}` : p.tripType === "freemover" ? `Freemover · ${p.school}` : p.school}{p.semester && SEM[p.semester] ? ` · ${p.tripType && p.tripType !== "exchange" && p.semester === "double" ? "Année complète" : SEM[p.semester]}` : ""}</span>
+                          <span style={{ color: T.text }}>{p.name}{p.me && <span style={{ color: T.muted }}> {tr("(toi)", "(you)")}</span>}</span>
+                          <span style={{ color: T.muted, textAlign: "right", minWidth: 0 }}>{p.tripType === "internship" ? `${tr("Stage", "Internship")} · ${p.school}` : p.tripType === "freemover" ? `Freemover · ${p.school}` : p.school}{p.semester && SEM[p.semester] ? ` · ${p.tripType && p.tripType !== "exchange" && p.semester === "double" ? tr("Année complète", "Full year") : SEM[p.semester]}` : ""}</span>
                         </div>
                       ))}
-                      {hidden > 0 && <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint }}>{hidden === selected.n ? "Personne ne s'affiche ici." : `+ ${hidden} qui ne s'affiche${hidden > 1 ? "nt" : ""} pas sur la carte.`}</p>}
+                      {hidden > 0 && <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint }}>{hidden === selected.n ? tr("Personne ne s'affiche ici.", "Nobody is shown here.") : tr(`+ ${hidden} qui ne s'affiche${hidden > 1 ? "nt" : ""} pas sur la carte.`, `+ ${hidden} not shown on the map.`)}</p>}
                     </>
                   )}
                 </div>
@@ -314,23 +317,23 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
           ← {backLabel.replace(/^←\s*/, "")}
         </button>
 
-        <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>Où part la promo ?</h1>
+        <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>{tr("Où part la promo ?", "Where is the class going?")}</h1>
         <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px", lineHeight: 1.6 }}>
-          {token ? "Clique sur une ville pour voir qui y part." : "Chaque point rouge est une ville d'échange. Plus il est gros, plus il y a d'étudiants."}
+          {token ? tr("Clique sur une ville pour voir qui y part.", "Click a city to see who's going there.") : tr("Chaque point rouge est une ville d'échange. Plus il est gros, plus il y a d'étudiants.", "Each red dot is a destination city. The bigger it is, the more students there are.")}
         </p>
 
         {token && me && onMapSettings && (
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 18px", margin: "0 0 20px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg }}>
             {me.showOnMap === false ? (
-              <span style={{ fontSize: 14, color: T.muted }}>Tu n'apparais pas sur la carte. Tu peux changer ça dans ton espace.</span>
+              <span style={{ fontSize: 14, color: T.muted }}>{tr("Tu n'apparais pas sur la carte. Tu peux changer ça dans ton espace.", "You don't appear on the map. You can change this in your space.")}</span>
             ) : (
               <label style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: nameBusy ? "default" : "pointer" }}>
                 <input type="checkbox" checked={me.showFullName === true} disabled={nameBusy} onChange={e => toggleFullName(e.target.checked)}
                        style={{ width: 18, height: 18, marginTop: 2, accentColor: T.navy, cursor: "pointer", flexShrink: 0 }} />
                 <span>
-                  <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>Afficher mon nom de famille en entier</span>
+                  <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Afficher mon nom de famille en entier", "Show my full last name")}</span>
                   <span style={{ display: "block", fontSize: 14, color: T.muted, marginTop: 2 }}>
-                    Tu apparais comme « {me.firstName} {me.showFullName ? me.lastName : `${(me.lastName || "").trim().charAt(0).toUpperCase()}.`} ».
+                    {tr("Tu apparais comme", "You appear as")} {tr("«", "\u201c")} {me.firstName} {me.showFullName ? me.lastName : `${(me.lastName || "").trim().charAt(0).toUpperCase()}.`} {tr("».", "\u201d.")}
                   </span>
                 </span>
               </label>
@@ -340,26 +343,26 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
         )}
 
         {error && <p style={{ color: T.red, fontSize: 14 }}>{error}</p>}
-        {!data && !error && <p style={{ color: T.muted, fontSize: 14 }}>Chargement de la carte…</p>}
+        {!data && !error && <p style={{ color: T.muted, fontSize: 14 }}>{tr("Chargement de la carte…", "Loading the map…")}</p>}
 
         {data && full && createPortal(
-          <div role="dialog" aria-modal="true" aria-label="Globe des destinations"
+          <div role="dialog" aria-modal="true" aria-label={tr("Globe des destinations", "Destinations globe")}
                style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#ffffff", display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 14px", padding: "12px 20px", paddingTop: "calc(12px + env(safe-area-inset-top, 0px))", borderBottom: `1px solid ${T.border}` }}>
-              <span style={{ fontFamily: T.serif || "inherit", fontSize: 20, fontWeight: 600, color: T.text, flex: "1 1 auto" }}>Où part la promo ?</span>
-              <button onClick={() => setFull(false)} style={{ ...pill(false), padding: "8px 14px", fontSize: 14, order: 2 }}>Fermer ✕</button>
+              <span style={{ fontFamily: T.serif || "inherit", fontSize: 20, fontWeight: 600, color: T.text, flex: "1 1 auto" }}>{tr("Où part la promo ?", "Where is the class going?")}</span>
+              <button onClick={() => setFull(false)} style={{ ...pill(false), padding: "8px 14px", fontSize: 14, order: 2 }}>{tr("Fermer", "Close")} ✕</button>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, order: 3, flexBasis: "100%" }}>
-                {SEMESTERS.map(([v, label]) => (
+                {semesters().map(([v, label]) => (
                   <button key={v} style={pill(sem === v)} onClick={() => { setSem(v); setSelected(null); }}>{label}</button>
                 ))}
               </div>
             </div>
             <div style={{ position: "relative", flex: 1, minHeight: 0, background: "radial-gradient(ellipse at 50% 45%, #0b2a4a 0%, #001931 55%, #000a14 100%)" }}>
-              <Suspense fallback={<p style={{ textAlign: "center", marginTop: 80, color: "rgba(255,255,255,0.6)", fontSize: 14 }}>Chargement du globe…</p>}>
+              <Suspense fallback={<p style={{ textAlign: "center", marginTop: 80, color: "rgba(255,255,255,0.6)", fontSize: 14 }}>{tr("Chargement du globe…", "Loading the globe…")}</p>}>
                 <Globe cities={globeCities} isMine={isMine} selected={globeSelected} onSelect={setSelected} />
               </Suspense>
               <p style={{ position: "absolute", left: 0, right: 0, top: 12, margin: 0, textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.55)", pointerEvents: "none" }}>
-                Glisse pour faire tourner · molette ou pincement pour zoomer · touche une ville
+                {tr("Glisse pour faire tourner · molette ou pincement pour zoomer · touche une ville", "Drag to rotate · scroll or pinch to zoom · tap a city")}
               </p>
               {selected && (
                 <div style={{ position: "absolute", left: 16, right: 16, bottom: 16, display: "flex", justifyContent: "flex-start", pointerEvents: "none" }}>
@@ -377,7 +380,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
           <>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {SEMESTERS.map(([v, label]) => (
+                {semesters().map(([v, label]) => (
                   <button key={v} style={pill(sem === v)} onClick={() => { setSem(v); setSelected(null); }}>{label}</button>
                 ))}
               </div>
@@ -387,7 +390,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                 ))}
                 <button style={{ ...pill(true), display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setFull(true)}>
                   <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" /></svg>
-                  Plein écran
+                  {tr("Plein écran", "Full screen")}
                 </button>
               </div>
             </div>
@@ -416,21 +419,21 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                       {r >= 11 * z && (
                         <text x={x} y={y + 4 * z} textAnchor="middle" fontSize={11 * z} fontWeight={700} fill="#ffffff" pointerEvents="none">{c.n}</text>
                       )}
-                      <title>{`${c.city} · ${c.n} étudiant${c.n > 1 ? "s" : ""}`}</title>
+                      <title>{`${cityName(c.city)} · ${c.n} ${tr("étudiant", "student")}${c.n > 1 ? "s" : ""}`}</title>
                     </g>
                   );
                 })}
               </svg>
               <div style={{ position: "absolute", right: 16, top: 16, display: "flex", flexDirection: "column", ...card, overflow: "hidden" }}>
-                {[["+", 0.6, "Zoomer"], ["−", 1 / 0.6, "Dézoomer"]].map(([t, f, label], i) => (
+                {[["+", 0.6, tr("Zoomer", "Zoom in")], ["−", 1 / 0.6, tr("Dézoomer", "Zoom out")]].map(([t, f, label], i) => (
                   <button key={t} aria-label={label} onClick={() => zoomCenter(f)}
                           style={{ width: 34, height: 34, border: "none", borderTop: i ? `1px solid ${T.border}` : "none", background: T.bgCard, color: T.text, fontSize: 18, cursor: "pointer", lineHeight: 1 }}>{t}</button>
                 ))}
               </div>
               {selected && (
                 <div style={{ position: "absolute", left: 16, bottom: 16, ...card, padding: "8px 12px", fontSize: 13, color: T.text }}>
-                  <strong>{selected.city}</strong> <span style={{ color: T.muted }}>({selected.country})</span> · {selected.n} étudiant{selected.n > 1 ? "s" : ""}
-                  {isMine(selected) && <span style={{ color: MINE, fontWeight: 600 }}> · ta destination</span>}
+                  <strong>{cityName(selected.city)}</strong> <span style={{ color: T.muted }}>({countryName(selected.country)})</span> · {selected.n} {tr("étudiant", "student")}{selected.n > 1 ? "s" : ""}
+                  {isMine(selected) && <span style={{ color: MINE, fontWeight: 600 }}> · {tr("ta destination", "your destination")}</span>}
                 </div>
               )}
             </div>
@@ -438,17 +441,17 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
             {selected && renderPanel()}
 
             <p style={{ margin: "8px 0 0", fontSize: 12, color: T.faint }}>
-              Glisse pour te déplacer · molette, pincement ou double-clic pour zoomer
+              {tr("Glisse pour te déplacer · molette, pincement ou double-clic pour zoomer", "Drag to move · scroll, pinch or double-click to zoom")}
             </p>
 
             {myDest && (
               <p style={{ margin: "10px 0 0", fontSize: 13, color: T.muted, lineHeight: 1.6 }}>
                 <span style={{ width: 10, height: 10, borderRadius: "50%", background: MINE, display: "inline-block", marginRight: 6, verticalAlign: "-1px" }} />
                 {mine
-                  ? <>Ta destination : <strong style={{ color: T.text }}>{mine.city}</strong> · {mine.n} étudiant{mine.n > 1 ? "s" : ""}{sem !== "all" ? " ce semestre" : ""} (toi compris)
+                  ? <>{tr("Ta destination :", "Your destination:")} <strong style={{ color: T.text }}>{cityName(mine.city)}</strong> · {mine.n} {tr("étudiant", "student")}{mine.n > 1 ? "s" : ""}{sem !== "all" ? tr(" ce semestre", " this semester") : ""} {tr("(toi compris)", "(including you)")}
                       <button onClick={() => { const [x, y] = cityPos(mine); animateTo([x - 60, y - 26, 120, 52]); setSelected(mine); }}
-                              style={{ marginLeft: 4, background: "none", border: "none", padding: 0, color: MINE, fontSize: 13, cursor: "pointer", textDecoration: "underline" }}>Voir sur la carte</button></>
-                  : <>Ta destination ({myDest.city}) n'apparaît pas avec ce filtre.</>}
+                              style={{ marginLeft: 4, background: "none", border: "none", padding: 0, color: MINE, fontSize: 13, cursor: "pointer", textDecoration: "underline" }}>{tr("Voir sur la carte", "Show on the map")}</button></>
+                  : <>{tr(`Ta destination (${myDest.city}) n'apparaît pas avec ce filtre.`, `Your destination (${cityName(myDest.city)}) isn't shown with this filter.`)}</>}
               </p>
             )}
 
@@ -458,19 +461,19 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                 {cities.slice(0, 5).map((c, i) => (
                   <div key={c.country + c.city} onClick={() => { const [x, y] = cityPos(c); animateTo([x - 60, y - 26, 120, 52]); setSelected(c); }}
                        style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", fontSize: 14, color: isMine(c) ? MINE : T.text, cursor: "pointer", borderTop: i ? `1px solid ${T.border}` : "none" }}>
-                    <span>{i + 1}. {c.city} <span style={{ color: T.faint }}>· {c.country}</span></span>
+                    <span>{i + 1}. {cityName(c.city)} <span style={{ color: T.faint }}>· {countryName(c.country)}</span></span>
                     <strong>{c.n}</strong>
                   </div>
                 ))}
-                {!cities.length && <p style={{ margin: 0, fontSize: 14, color: T.muted }}>Pas encore assez d'inscrits.</p>}
+                {!cities.length && <p style={{ margin: 0, fontSize: 14, color: T.muted }}>{tr("Pas encore assez d'inscrits.", "Not enough sign-ups yet.")}</p>}
               </div>
 
               <div style={{ ...card, padding: 20 }}>
-                <p style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 500, color: T.text }}>Par continent</p>
+                <p style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Par continent", "By continent")}</p>
                 {continents.map(([name, n]) => (
                   <div key={name} style={{ marginBottom: 10 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: T.text, marginBottom: 4 }}>
-                      <span>{name}</span><span style={{ color: T.muted }}>{Math.round((n / shown) * 100)} %</span>
+                      <span>{contName(name)}</span><span style={{ color: T.muted }}>{Math.round((n / shown) * 100)}{tr(" %", "%")}</span>
                     </div>
                     <div style={{ height: 6, background: T.bgHover, borderRadius: 3 }}>
                       <div style={{ height: 6, width: `${(n / shown) * 100}%`, background: RED, borderRadius: 3 }} />
@@ -481,13 +484,13 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
             </div>
 
             <div style={{ marginTop: 10 }}>
-              <ShareBar T={T} url={SITE_URL} message={MAP_MESSAGE}
-                        title="Partage la carte"
-                        subtitle="Le lien ouvre la page d'accueil du site." />
+              <ShareBar T={T} url={SITE_URL} message={mapMessage()}
+                        title={tr("Partage la carte", "Share the map")}
+                        subtitle={tr("Le lien ouvre la page d'accueil du site.", "The link opens the site's home page.")} />
             </div>
 
             <p style={{ marginTop: 16, fontSize: 12, color: T.faint, textAlign: "center" }}>
-              {shown} étudiants · {cities.length} villes · {new Set(cities.map(c => c.country)).size} pays
+              {tr(`${shown} étudiants · ${cities.length} villes · ${new Set(cities.map(c => c.country)).size} pays`, `${shown} students · ${cities.length} cities · ${new Set(cities.map(c => c.country)).size} countries`)}
             </p>
           </>
         )}
@@ -508,7 +511,7 @@ export function MapPreview({ T, onOpen }) {
   const max = Math.max(1, ...(cities || []).map(c => c.count));
   const VB_Y = 20, VB_H = MAP_H - 60;
   return (
-    <button onClick={onOpen} aria-label="Voir la carte des départs"
+    <button onClick={onOpen} aria-label={tr("Voir la carte des départs", "See the departures map")}
             style={{ width: "100%", padding: 0, textAlign: "left", cursor: "pointer", background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, overflow: "hidden", display: "block" }}>
       <span style={{ position: "relative", display: "block" }}>
       <svg viewBox={`0 ${VB_Y} ${MAP_W} ${VB_H}`} style={{ width: "100%", height: "auto", display: "block", background: OCEAN }} aria-hidden="true">
@@ -521,12 +524,12 @@ export function MapPreview({ T, onOpen }) {
       </span>
       <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "16px 18px", borderTop: `1px solid ${T.border}` }}>
         <span>
-          <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>Où part la promo ?</span>
+          <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Où part la promo ?", "Where is the class going?")}</span>
           <span style={{ display: "block", fontSize: 13, color: T.muted, marginTop: 2 }}>
-            {cities ? `${cities.length} villes sur la carte` : "Chargement…"}
+            {cities ? tr(`${cities.length} villes sur la carte`, `${cities.length} cities on the map`) : tr("Chargement…", "Loading…")}
           </span>
         </span>
-        <span style={{ fontSize: 14, color: T.text, textDecoration: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap" }}>Voir la carte</span>
+        <span style={{ fontSize: 14, color: T.text, textDecoration: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap" }}>{tr("Voir la carte", "See the map")}</span>
       </span>
     </button>
   );
@@ -547,8 +550,8 @@ export function HomeGlobe({ T, cities, myDest = null, focus = null, onPick, onOp
         </Suspense>
       </div>
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 16, marginTop: 8, fontSize: 14, color: T.muted }}>
-        <span>{cities ? `${list.length} villes dans le monde` : "Chargement…"}</span>
-        <button onClick={onOpenMap} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Voir la carte</button>
+        <span>{cities ? tr(`${list.length} villes dans le monde`, `${list.length} cities worldwide`) : tr("Chargement…", "Loading…")}</span>
+        <button onClick={onOpenMap} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Voir la carte", "See the map")}</button>
       </div>
     </div>
   );

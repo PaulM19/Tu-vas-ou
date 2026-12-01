@@ -1,3 +1,4 @@
+import { localize } from "./_lib/i18n.js";
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
 // true : la carte compte aussi les étudiants importés (is_seeded = true).
@@ -5,6 +6,7 @@ const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 const INCLUDE_SEEDED = true;
 
 export default async function handler(req, res) {
+  localize(req, res);
   if (req.method !== "GET") return res.status(405).end();
 
   const key = process.env.SUPABASE_SERVICE_KEY;

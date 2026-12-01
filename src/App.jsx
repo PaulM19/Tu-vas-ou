@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import WorldMap, { HomeGlobe } from "./WorldMap";
 import { ShareBar, SITE_URL, destinationMessage, waButton, WhatsAppIcon } from "./share";
 import { avatarColor } from "./avatar";
+import { tr, getLang, setLang, onLangChange, countryName, cityName, countryEn, cityEn, toFrCountry, toFrCity, plural } from "./i18n";
 import Dashboard, { DestinationBanner, departProgress } from "./Dashboard";
 const DOMAIN = "@edu.em-lyon.com";
 
@@ -36,7 +37,7 @@ async function getMatches(token) {
     });
     if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          const e = new Error(err.error || "Email introuvable. Vérifie ou inscris-toi.");
+          const e = new Error(err.error || tr("Email introuvable. Vérifie ou inscris-toi.", "Email not found. Check it or sign up."));
           e.status = res.status;
           throw e;
     }
@@ -60,7 +61,7 @@ async function insertStudent(s, token) {
     });
     if (!res.ok) {
           const err = await res.json();
-          throw new Error(err.error || "Erreur lors de l'inscription.");
+          throw new Error(err.error || tr("Erreur lors de l'inscription.", "Sign-up failed."));
     }
     return res.json();
 }
@@ -225,7 +226,7 @@ const COUNTRY_CODES = [
     ["+972","IL"],["+61","AU"],["+27","ZA"],["+234","NG"],["+254","KE"],
   ];
 
-const SEMESTER_LABELS = { fall: "Fall", spring: "Spring", double: "Double diplôme" };
+const SEMESTER_LABELS = { fall: "Fall", spring: "Spring", get double() { return tr("Double diplôme", "Double degree"); } };
 
 // Charte graphique inspirée d'emlyon business school : sobre, beaucoup d'espace, peu d'effets
 const T = {
@@ -253,22 +254,38 @@ const pillBack = { display: "inline-flex", alignItems: "center", gap: 6, backgro
 const eyebrow = { fontSize: 14, fontWeight: 400, color: T.muted, margin: "0 0 8px" };
 const h2Style = { fontFamily: "'Noto Serif', Georgia, serif", fontSize: 30, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.4px", lineHeight: 1.2 };
 
+// Choix de la langue (en haut à droite)
+function LangSwitch() {
+    const lang = getLang();
+    const opt = l => ({ padding: "4px 8px", border: "none", borderRadius: 6, cursor: "pointer", fontSize: 12, fontWeight: 600, letterSpacing: "0.3px",
+                        background: lang === l ? T.navy : "transparent", color: lang === l ? "#fff" : T.muted });
+    return (
+          <div role="group" aria-label={tr("Langue", "Language")} style={{ display: "inline-flex", gap: 2, padding: 2, border: `1px solid ${T.border}`, borderRadius: 8 }}>
+            <button onClick={() => setLang("fr")} aria-pressed={lang === "fr"} style={opt("fr")}>FR</button>
+            <button onClick={() => setLang("en")} aria-pressed={lang === "en"} style={opt("en")}>EN</button>
+          </div>
+        );
+}
+
 // En-tête commun
 function Header({ go, registered }) {
     return (
           <header style={{ position: "sticky", top: 0, zIndex: 50, background: "#ffffff", borderBottom: `1px solid ${T.border}` }}>
             <div style={{ maxWidth: 1080, margin: "0 auto", padding: "0 clamp(16px, 4vw, 20px)", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-              <button onClick={() => go("home")} aria-label="Accueil" style={{ display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+              <button onClick={() => go("home")} aria-label={tr("Accueil", "Home")} style={{ display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
                 <span style={{ width: 4, height: 22, background: T.accent, borderRadius: 2 }} />
                 <span style={{ fontFamily: T.serif, fontSize: "clamp(16px, 4.6vw, 19px)", fontWeight: 600, color: T.text, whiteSpace: "nowrap" }}>Tu pars où ?</span>
               </button>
+              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <LangSwitch />
               <nav className="tpo-nav" style={{ display: "flex", alignItems: "center" }}>
-                <button className="tpo-hide-xs" onClick={() => go("map")} style={{ background: "none", border: "none", color: T.text, fontSize: 14, cursor: "pointer", padding: 0 }}>Carte</button>
-                {!registered && <button onClick={() => go("lookup")} style={{ background: "none", border: "none", color: T.text, fontSize: 14, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>Connexion</button>}
+                <button className="tpo-hide-xs" onClick={() => go("map")} style={{ background: "none", border: "none", color: T.text, fontSize: 14, cursor: "pointer", padding: 0 }}>{tr("Carte", "Map")}</button>
+                {!registered && <button onClick={() => go("lookup")} style={{ background: "none", border: "none", color: T.text, fontSize: 14, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>{tr("Connexion", "Log in")}</button>}
                 <button onClick={() => go(registered ? "matches" : "register")} style={{ background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, padding: "9px clamp(10px, 3vw, 16px)", fontSize: 14, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" }}>
-                  {registered ? "Mon espace" : "S'inscrire"}
+                  {registered ? tr("Mon espace", "My space") : tr("S'inscrire", "Sign up")}
                 </button>
               </nav>
+              </div>
             </div>
           </header>
         );
@@ -280,11 +297,11 @@ function Footer({ go }) {
     return (
           <footer style={{ marginTop: "auto", borderTop: `1px solid ${T.border}` }}>
             <div style={{ maxWidth: 1080, margin: "0 auto", padding: "24px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <p style={{ fontSize: 13, color: T.faint }}>Projet étudiant, non affilié à emlyon business school</p>
+              <p style={{ fontSize: 13, color: T.faint }}>{tr("Projet étudiant, non affilié à emlyon business school", "Student project, not affiliated with emlyon business school")}</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
-                <button style={link} onClick={() => go("map")}>Carte</button>
-                <button style={link} onClick={() => go("matches")}>Mon espace</button>
-                <button style={link} onClick={() => go("privacy")}>Confidentialité</button>
+                <button style={link} onClick={() => go("map")}>{tr("Carte", "Map")}</button>
+                <button style={link} onClick={() => go("matches")}>{tr("Mon espace", "My space")}</button>
+                <button style={link} onClick={() => go("privacy")}>{tr("Confidentialité", "Privacy")}</button>
               </div>
             </div>
           </footer>
@@ -315,11 +332,11 @@ const NAV_ICONS = {
 };
 function BottomNav({ go, registered, screen, section }) {
     const items = registered
-          ? [["home", "Accueil", "home", null], ["map", "Carte", "globe", null], ["matches", "Matchs", "users", "matchs"], ["matches", "Profil", "user", "profil"]]
-          : [["home", "Accueil", "home", null], ["map", "Carte", "globe", null], ["lookup", "Connexion", "login", null], ["register", "S'inscrire", "plus", null]];
+          ? [["home", tr("Accueil", "Home"), "home", null], ["map", tr("Carte", "Map"), "globe", null], ["matches", "Matchs", "users", "matchs"], ["matches", tr("Profil", "Profile"), "user", "profil"]]
+          : [["home", tr("Accueil", "Home"), "home", null], ["map", tr("Carte", "Map"), "globe", null], ["lookup", tr("Connexion", "Log in"), "login", null], ["register", tr("S'inscrire", "Sign up"), "plus", null]];
     const isActive = (s, sec) => screen === s && (s !== "matches" || (sec === "profil") === (section === "profil"));
     return (
-          <nav className="tpo-bottomnav" aria-label="Navigation principale">
+          <nav className="tpo-bottomnav" aria-label={tr("Navigation principale", "Main navigation")}>
             {items.map(([s, label, icon, sec]) => {
               const on = isActive(s, sec);
               return (
@@ -352,6 +369,7 @@ function getResults(q) {
     const n = norm(q);
     return DESTINATIONS.filter(d =>
           norm(d.country).includes(n) || norm(d.city).includes(n) || norm(d.school).includes(n)
+          || norm(countryEn(d.country)).includes(n) || norm(cityEn(d.city)).includes(n)
                                  ).slice(0, 7);
 }
 
@@ -410,7 +428,7 @@ function DestSearch({ value, onChange, onSelect }) {
     }
     return (
           <div ref={ref} style={{ position: "relative" }}>
-                  <input type="text" placeholder="Milan, Corée du Sud, Bocconi…" value={value}
+                  <input type="text" placeholder={tr("Milan, Corée du Sud, Bocconi…", "Milan, South Korea, Bocconi…")} value={value}
                             onChange={e => onChange(e.target.value)} onKeyDown={handleKey}
                             onFocus={() => results.length > 0 && value.length >= 2 && setOpen(true)}
                             autoComplete="off" style={inputStyle} />
@@ -420,7 +438,7 @@ function DestSearch({ value, onChange, onSelect }) {
                                   <div key={i} onMouseDown={() => { onSelect(d); setOpen(false); }} onMouseEnter={() => setHi(i)}
                                                   style={{ padding: "11px 14px", background: i === hi ? T.bgHover : "transparent", cursor: "pointer", borderBottom: i < results.length - 1 ? `1px solid ${T.border}` : "none" }}>
                                                   <span style={{ fontSize: 14, fontWeight: 500, color: T.text }}>{d.school}</span>
-                                                  <span style={{ fontSize: 12, color: T.muted, marginLeft: 8 }}>{d.city} · {d.country}</span>
+                                                  <span style={{ fontSize: 12, color: T.muted, marginLeft: 8 }}>{placeLabel(d)}</span>
                                   </div>
                                 ))}
                     </div>
@@ -435,9 +453,9 @@ function SemBadge({ semester, light = false }) {
 
 // Choix du semestre : trois options simples
 const SEMESTER_OPTIONS = [
-    { val: "fall", label: "Fall", sub: "Sept – Déc" },
-    { val: "spring", label: "Spring", sub: "Janv – Juin" },
-    { val: "double", label: "Double diplôme", sub: "Année complète" },
+    { val: "fall", label: "Fall", get sub() { return tr("Sept – Déc", "Sept – Dec"); } },
+    { val: "spring", label: "Spring", get sub() { return tr("Janv – Juin", "Jan – June"); } },
+    { val: "double", get label() { return tr("Double diplôme", "Double degree"); }, get sub() { return tr("Année complète", "Full year"); } },
 ];
 
 function SemCard({ label, sub, active, onClick }) {
@@ -452,27 +470,29 @@ function SemCard({ label, sub, active, onClick }) {
 
 // ── Type de départ : échange, freemover ou stage ──
 const TRIP_OPTIONS = [
-    { val: "exchange", label: "Échange", sub: "Université partenaire" },
-    { val: "freemover", label: "Freemover", sub: "Université hors accords" },
-    { val: "internship", label: "Stage", sub: "En entreprise" },
+    { val: "exchange", get label() { return tr("Échange", "Exchange"); }, get sub() { return tr("Université partenaire", "Partner university"); } },
+    { val: "freemover", label: "Freemover", get sub() { return tr("Université hors accords", "Non-partner university"); } },
+    { val: "internship", get label() { return tr("Stage", "Internship"); }, get sub() { return tr("En entreprise", "At a company"); } },
 ];
-const TRIP_LABELS = { exchange: "Échange", freemover: "Freemover", internship: "Stage" };
+const TRIP_LABELS = { get exchange() { return tr("Échange", "Exchange"); }, freemover: "Freemover", get internship() { return tr("Stage", "Internship"); } };
 const COUNTRIES = [...new Set(DESTINATIONS.map(d => d.country))].sort((a, b) => a.localeCompare(b, "fr"));
+// Destination affichée dans la langue choisie
+const placeLabel = d => `${cityName(d.city)} · ${countryName(d.country)}`;
 
 // Semestre : « Double diplôme » n'a de sens que pour un échange
 function semesterOptions(tripType) {
     return tripType === "exchange" ? SEMESTER_OPTIONS
-          : SEMESTER_OPTIONS.map(o => (o.val === "double" ? { ...o, label: "Année complète", sub: "Sept – Juin" } : o));
+          : SEMESTER_OPTIONS.map(o => (o.val === "double" ? { val: "double", label: tr("Année complète", "Full year"), sub: tr("Sept – Juin", "Sept – June") } : { val: o.val, label: o.label, sub: o.sub }));
 }
 function semLabel(semester, tripType) {
-    if (semester === "double" && tripType && tripType !== "exchange") return "Année complète";
+    if (semester === "double" && tripType && tripType !== "exchange") return tr("Année complète", "Full year");
     return SEMESTER_LABELS[semester] || semester;
 }
 
 // Destination choisie dans le formulaire (ou null si incomplète)
 function pickedDestination(f) {
     if (f.tripType === "exchange") return f.destination;
-    const school = f.orgName.trim(), city = f.city.trim(), country = f.country.trim();
+    const school = f.orgName.trim(), city = toFrCity(f.city.trim()), country = toFrCountry(f.country.trim());
     return school && city && country ? { school, city, country } : null;
 }
 // État de départ du sélecteur, à partir d'un profil existant (ou vide)
@@ -480,7 +500,7 @@ function pickerState(me) {
     const t = me?.tripType || "exchange", d = me?.destination;
     return {
           tripType: t,
-          destQuery: t === "exchange" && d ? `${d.school} – ${d.city}` : "", destination: t === "exchange" ? d || null : null,
+          destQuery: t === "exchange" && d ? `${d.school} – ${cityName(d.city)}` : "", destination: t === "exchange" ? d || null : null,
           orgName: t !== "exchange" ? d?.school || "" : "", city: t !== "exchange" ? d?.city || "" : "", country: t !== "exchange" ? d?.country || "" : "",
     };
 }
@@ -494,31 +514,31 @@ function DestinationPicker({ value: f, onChange, onExchangePicked, onPlaceChange
             </div>
             {f.tripType === "exchange" ? (
               <div>
-                <label style={label}>Université partenaire</label>
+                <label style={label}>{tr("Université partenaire", "Partner university")}</label>
                 <DestSearch value={f.destQuery} onChange={v => onChange({ destQuery: v, destination: null })}
-                            onSelect={d => { onChange({ destQuery: `${d.school} – ${d.city}`, destination: d }); onExchangePicked?.(d); }} />
-                <p style={{ margin: "6px 0 0", fontSize: 13, color: T.faint }}>Ton université n'est pas dans la liste ? Choisis « Freemover ».</p>
+                            onSelect={d => { onChange({ destQuery: `${d.school} – ${cityName(d.city)}`, destination: d }); onExchangePicked?.(d); }} />
+                <p style={{ margin: "6px 0 0", fontSize: 13, color: T.faint }}>{tr("Ton université n'est pas dans la liste ? Choisis « Freemover ».", "Your university isn't listed? Choose \u201cFreemover\u201d.")}</p>
               </div>
             ) : (
               <>
                 <div>
-                  <label style={label}>{f.tripType === "internship" ? "Entreprise" : "Université"}</label>
+                  <label style={label}>{f.tripType === "internship" ? tr("Entreprise", "Company") : tr("Université", "University")}</label>
                   <input value={f.orgName} onChange={e => onChange({ orgName: e.target.value })} style={inputStyle}
-                         placeholder={f.tripType === "internship" ? "Nom de l'entreprise" : "Nom de l'université"} />
+                         placeholder={f.tripType === "internship" ? tr("Nom de l'entreprise", "Company name") : tr("Nom de l'université", "University name")} />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                   <div>
-                    <label style={label}>Ville</label>
-                    <input value={f.city} onChange={e => onChange({ city: e.target.value })} onBlur={() => onPlaceChange?.(f)} style={inputStyle} placeholder="Ex : Dubaï" />
+                    <label style={label}>{tr("Ville", "City")}</label>
+                    <input value={f.city} onChange={e => onChange({ city: e.target.value })} onBlur={() => onPlaceChange?.(f)} style={inputStyle} placeholder={tr("Ex : Dubaï", "E.g. Dubai")} />
                   </div>
                   <div>
-                    <label style={label}>Pays</label>
-                    <input value={f.country} list="tpo-countries" onChange={e => onChange({ country: e.target.value })} onBlur={() => onPlaceChange?.(f)} style={inputStyle} placeholder="Ex : Émirats arabes unis" />
-                    <datalist id="tpo-countries">{COUNTRIES.map(c => <option key={c} value={c} />)}</datalist>
+                    <label style={label}>{tr("Pays", "Country")}</label>
+                    <input value={f.country} list="tpo-countries" onChange={e => onChange({ country: e.target.value })} onBlur={() => onPlaceChange?.(f)} style={inputStyle} placeholder={tr("Ex : Émirats arabes unis", "E.g. United Arab Emirates")} />
+                    <datalist id="tpo-countries">{COUNTRIES.map(c => <option key={c} value={countryName(c)} />)}</datalist>
                   </div>
                 </div>
                 <p style={{ margin: "-8px 0 0", fontSize: 13, color: T.faint }}>
-                  Tes matchs : les étudiants emlyon dans la même ville que toi{f.tripType === "freemover" ? " ou dans la même université" : ""}.
+                  {tr("Tes matchs : les étudiants emlyon dans la même ville que toi", "Your matches: emlyon students in the same city as you")}{f.tripType === "freemover" ? tr(" ou dans la même université", " or at the same university") : ""}.
                 </p>
               </>
             )}
@@ -526,8 +546,8 @@ function DestinationPicker({ value: f, onChange, onExchangePicked, onPlaceChange
         );
 }
 
-const LOOKING_OPTIONS = [["coloc", "Une coloc"], ["amis", "Des amis"], ["conseils", "Des conseils"], ["activites", "Des activités"]];
-const LOOKING_LABELS = { coloc: "Coloc", amis: "Amis", conseils: "Conseils", activites: "Activités" };
+const lookingOptions = () => [["coloc", tr("Une coloc", "A flatshare")], ["amis", tr("Des amis", "Friends")], ["conseils", tr("Des conseils", "Advice")], ["activites", tr("Des activités", "Activities")]];
+const LOOKING_LABELS = { get coloc() { return tr("Coloc", "Flatshare"); }, get amis() { return tr("Amis", "Friends"); }, get conseils() { return tr("Conseils", "Advice"); }, get activites() { return tr("Activités", "Activities"); } };
 
 // Un match : une ligne simple (initiales, nom, infos, bouton de contact)
 function StudentCard({ student, isNew = false }) {
@@ -537,15 +557,15 @@ function StudentCard({ student, isNew = false }) {
     const where = t === "exchange" ? student.destination.school : `${TRIP_LABELS[t]} · ${student.destination.school}`;
     const details = [where, semLabel(student.semester, t), ...(student.lookingFor || []).map(lf => LOOKING_LABELS[lf] || lf)].filter(Boolean).join(" · ");
     const contact = student.whatsapp
-          ? { href: `https://wa.me/${student.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?, je pars aussi à ${student.destination.city}.`)}`, label: "WhatsApp", ext: true }
-          : student.email ? { href: `mailto:${student.email}?subject=${encodeURIComponent("Tu pars où en échange ? — " + student.destination.school)}`, label: "Email" } : null;
+          ? { href: `https://wa.me/${student.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(tr(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?, je pars aussi à ${student.destination.city}.`, `Hi ${student.firstName}! I found you on Tu pars où ?, I'm also going to ${cityEn(student.destination.city)}.`))}`, label: "WhatsApp", ext: true }
+          : student.email ? { href: `mailto:${student.email}?subject=${encodeURIComponent(tr("Tu pars où en échange ? — ", "Tu pars où ? — ") + student.destination.school)}`, label: "Email" } : null;
     return (
           <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 0", borderBottom: `1px solid ${T.border}` }}>
             <div style={{ width: 44, height: 44, borderRadius: "50%", background: avatarColor(student.firstName + student.lastName), display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 14, color: "#fff", flexShrink: 0 }}>{initials}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ margin: 0, fontWeight: 500, fontSize: 15, color: T.text }}>
                 {student.firstName} {student.lastName}
-                {isNew && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: T.accent }}>Nouveau</span>}
+                {isNew && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: T.accent }}>{tr("Nouveau", "New")}</span>}
               </p>
               <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{details}</p>
             </div>
@@ -571,30 +591,30 @@ function SecondTripForm({ trip, defaultType = "internship", onSave, onCancel, on
     async function save() {
           setErr("");
           const destination = pickedDestination(f);
-          if (!destination) return setErr(f.tripType === "exchange" ? "Choisis ta destination dans la liste." : "Indique l'université ou l'entreprise, la ville et le pays.");
+          if (!destination) return setErr(f.tripType === "exchange" ? tr("Choisis ta destination dans la liste.", "Pick your destination from the list.") : tr("Indique l'université ou l'entreprise, la ville et le pays.", "Enter the university or company, the city and the country."));
           setSaving(true);
           try { await onSave({ tripType: f.tripType, semester: f.semester, destination }); }
-          catch (e) { setErr(e.message || "Impossible d'enregistrer. Réessaie."); setSaving(false); }
+          catch (e) { setErr(e.message || tr("Impossible d'enregistrer. Réessaie.", "Couldn't save. Try again.")); setSaving(false); }
     }
     return (
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <div>
-              <label style={label}>Ce départ, c'est…</label>
+              <label style={label}>{tr("Ce départ, c'est…", "This trip is…")}</label>
               <DestinationPicker value={f} onChange={set} />
             </div>
             <div>
-              <label style={label}>{f.tripType === "internship" ? "Période" : "Semestre"}</label>
+              <label style={label}>{f.tripType === "internship" ? tr("Période", "Period") : tr("Semestre", "Semester")}</label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
                 {semesterOptions(f.tripType).map(o => <SemCard key={o.val} {...o} active={f.semester === o.val} onClick={() => set({ semester: o.val })} />)}
               </div>
             </div>
             {err && <p style={{ margin: 0, fontSize: 14, color: T.red }}>{err}</p>}
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-              <button onClick={save} disabled={saving} style={{ ...btnPrimary(!saving), width: "auto", padding: "12px 24px" }}>{saving ? "Enregistrement…" : trip ? "Enregistrer" : "Ajouter ce départ"}</button>
-              <button onClick={onCancel} disabled={saving} style={{ ...btnSecondary, width: "auto", padding: "12px 24px" }}>Annuler</button>
+              <button onClick={save} disabled={saving} style={{ ...btnPrimary(!saving), width: "auto", padding: "12px 24px" }}>{saving ? tr("Enregistrement…", "Saving…") : trip ? tr("Enregistrer", "Save") : tr("Ajouter ce départ", "Add this trip")}</button>
+              <button onClick={onCancel} disabled={saving} style={{ ...btnSecondary, width: "auto", padding: "12px 24px" }}>{tr("Annuler", "Cancel")}</button>
               {trip && onRemove && (
                 <button onClick={async () => { setSaving(true); try { await onRemove(); } catch (e) { setErr(e.message); setSaving(false); } }} disabled={saving}
-                        style={{ background: "none", border: "none", padding: 0, marginLeft: "auto", fontSize: 14, color: T.muted, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Supprimer ce départ</button>
+                        style={{ background: "none", border: "none", padding: 0, marginLeft: "auto", fontSize: 14, color: T.muted, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Supprimer ce départ", "Remove this trip")}</button>
               )}
             </div>
           </div>
@@ -616,46 +636,46 @@ function ProfileForm({ me, onSave, onCancel }) {
 
     async function save() {
           setErr("");
-          if (!f.firstName.trim() || !f.lastName.trim()) return setErr("Entre ton prénom et ton nom.");
-          if (!f.whatsapp.trim()) return setErr("Entre ton numéro WhatsApp.");
-          if (!pickedDestination(f)) return setErr(f.tripType === "exchange" ? "Choisis ta destination dans la liste." : "Indique l'université ou l'entreprise, la ville et le pays.");
+          if (!f.firstName.trim() || !f.lastName.trim()) return setErr(tr("Entre ton prénom et ton nom.", "Enter your first and last name."));
+          if (!f.whatsapp.trim()) return setErr(tr("Entre ton numéro WhatsApp.", "Enter your WhatsApp number."));
+          if (!pickedDestination(f)) return setErr(f.tripType === "exchange" ? tr("Choisis ta destination dans la liste.", "Pick your destination from the list.") : tr("Indique l'université ou l'entreprise, la ville et le pays.", "Enter the university or company, the city and the country."));
           setSaving(true);
           try { await onSave(f); }
-          catch (e) { setErr(e.message || "Impossible d'enregistrer. Réessaie."); setSaving(false); }
+          catch (e) { setErr(e.message || tr("Impossible d'enregistrer. Réessaie.", "Couldn't save. Try again.")); setSaving(false); }
     }
 
     return (
           <div style={{ display: "flex", flexDirection: "column", gap: 24, paddingTop: 8 }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <div><label style={label}>Prénom</label><input value={f.firstName} onChange={e => set({ firstName: e.target.value })} style={inputStyle} /></div>
-              <div><label style={label}>Nom</label><input value={f.lastName} onChange={e => set({ lastName: e.target.value })} style={inputStyle} /></div>
+              <div><label style={label}>{tr("Prénom", "First name")}</label><input value={f.firstName} onChange={e => set({ firstName: e.target.value })} style={inputStyle} /></div>
+              <div><label style={label}>{tr("Nom", "Last name")}</label><input value={f.lastName} onChange={e => set({ lastName: e.target.value })} style={inputStyle} /></div>
             </div>
             <div>
               <label style={label}>Email</label>
-              <p style={{ margin: 0, fontSize: 15, color: T.muted }}>{me.email} <span style={{ color: T.faint, fontSize: 13 }}>· ne peut pas être modifié</span></p>
+              <p style={{ margin: 0, fontSize: 15, color: T.muted }}>{me.email} <span style={{ color: T.faint, fontSize: 13 }}>· {tr("ne peut pas être modifié", "can't be changed")}</span></p>
             </div>
             <div>
               <label style={label}>WhatsApp</label>
               <input value={f.whatsapp} inputMode="tel" placeholder="+33 6 12 34 56 78" onChange={e => set({ whatsapp: e.target.value })} style={inputStyle} />
-              <p style={{ margin: "6px 0 0", fontSize: 13, color: T.faint }}>Avec l'indicatif si ton numéro n'est pas français.</p>
+              <p style={{ margin: "6px 0 0", fontSize: 13, color: T.faint }}>{tr("Avec l'indicatif si ton numéro n'est pas français.", "Include the country code if your number isn't French.")}</p>
             </div>
             <div>
-              <label style={label}>Destination</label>
+              <label style={label}>{tr("Destination", "Destination")}</label>
               <DestinationPicker value={f} onChange={patch => set({ ...patch, ...(patch.tripType && patch.tripType !== f.tripType && f.semester === "double" ? { semester: "fall" } : {}) })} />
               {pickedDestination(f) && (pickedDestination(f).school !== d.school || pickedDestination(f).city !== d.city) && (
-                <p style={{ margin: "6px 0 0", fontSize: 13, color: T.muted }}>Tes matchs seront mis à jour pour cette nouvelle destination.</p>
+                <p style={{ margin: "6px 0 0", fontSize: 13, color: T.muted }}>{tr("Tes matchs seront mis à jour pour cette nouvelle destination.", "Your matches will be updated for this new destination.")}</p>
               )}
             </div>
             <div>
-              <label style={label}>{f.tripType === "internship" ? "Période" : "Semestre"}</label>
+              <label style={label}>{f.tripType === "internship" ? tr("Période", "Period") : tr("Semestre", "Semester")}</label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
                 {semesterOptions(f.tripType).map(o => <SemCard key={o.val} {...o} active={f.semester === o.val} onClick={() => set({ semester: o.val })} />)}
               </div>
             </div>
             <div>
-              <label style={label}>Je cherche <span style={{ fontWeight: 400, color: T.faint }}>(facultatif)</span></label>
+              <label style={label}>{tr("Je cherche", "I'm looking for")} <span style={{ fontWeight: 400, color: T.faint }}>{tr("(facultatif)", "(optional)")}</span></label>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {LOOKING_OPTIONS.map(([val, text]) => {
+                {lookingOptions().map(([val, text]) => {
                   const on = f.lookingFor.includes(val);
                   return (
                     <button key={val} aria-pressed={on} onClick={() => set({ lookingFor: on ? f.lookingFor.filter(x => x !== val) : [...f.lookingFor, val] })}
@@ -668,14 +688,30 @@ function ProfileForm({ me, onSave, onCancel }) {
             </div>
             {err && <p style={{ margin: 0, fontSize: 14, color: T.red }}>{err}</p>}
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button onClick={save} disabled={saving} style={{ ...btnPrimary(!saving), width: "auto", padding: "12px 24px" }}>{saving ? "Enregistrement…" : "Enregistrer"}</button>
-              <button onClick={onCancel} disabled={saving} style={{ ...btnSecondary, width: "auto", padding: "12px 24px" }}>Annuler</button>
+              <button onClick={save} disabled={saving} style={{ ...btnPrimary(!saving), width: "auto", padding: "12px 24px" }}>{saving ? tr("Enregistrement…", "Saving…") : tr("Enregistrer", "Save")}</button>
+              <button onClick={onCancel} disabled={saving} style={{ ...btnSecondary, width: "auto", padding: "12px 24px" }}>{tr("Annuler", "Cancel")}</button>
             </div>
           </div>
         );
 }
 
+// Politique de confidentialité, version anglaise
+const PRIVACY_EN = [
+    { title: "Who are we?", content: "Tu pars où en échange ? is an app built by emlyon students for emlyon students going abroad on an academic exchange. This project is not officially affiliated with emlyon business school." },
+    { title: "What data do we collect?", content: "When you sign up, we collect: your first and last name, your @edu.em-lyon.com email address, the type of trip (exchange, freemover or internship), your destination (university or company, city, country), your semester or period, what you're looking for (flatshare, friends…) and your WhatsApp number. For an internship or a freemover, we also store the approximate coordinates of the city, to place it on the map." },
+    { title: "Why do we collect this data?", content: "For two reasons. First, to connect you with the other emlyon students going to the same place as you. Second, to help you settle in your city: our team draws on the experience of former students who went to the same places to find the best tips for each city (housing, transport, paperwork, daily life). Your destination, semester, what you're looking for and your contact details may be used to recommend these tips to you." },
+    { title: "Who can see my data?", content: "Your matches see your name, destination, semester, what you're looking for and your WhatsApp number. Your matches are the registered emlyon students going to the same university (or company) as you, and those in the same city when one of you is on an internship or a freemover. All logged-in emlyon students can see on the map your first name, the initial of your last name, your school and your semester (see below). The project team has access to send you recommendations suited to your destination. Your email is never shown to other students. Your data is never sold or passed on to third parties." },
+    { title: "The class map", content: "The map shows where students are going. Visitors who aren't logged in only see the number of students per city. Logged-in emlyon students (address verified by a code sent by email) can click on a city to see who's going there: first name, initial of the last name, university or company, type of trip and semester. Your full last name only appears if you tick \u201cShow my full last name\u201d in your space. Your email and WhatsApp number never appear there. You're visible by default, and you can remove yourself from the map or go back to the initial at any time in your space (\u201cMy profile\u201d section)." },
+    { title: "Stop receiving tips", content: "You can ask at any time to stop receiving recommendations by writing to monzatpaul@gmail.com. You stay registered and keep access to your matches." },
+    { title: "How long do we keep your data?", content: "Your data is kept until the end of the 2026-2027 academic year, or until you ask for it to be deleted." },
+    { title: "Your rights (GDPR)", content: "You have the right to access your data, correct it, object to its use for recommendations, remove yourself from the map and delete it at any time, via \u201cDelete my registration\u201d in your space. For any question, contact monzatpaul@gmail.com." },
+    { title: "Security", content: "Data is stored on Supabase, a secure infrastructure hosted in Europe. Your WhatsApp number is only visible to your matches and the project team. To place an internship or freemover city on the map, only the city and country names are sent to the OpenStreetMap mapping service, with no information about you." },
+];
+
 export default function App() {
+    // Changement de langue : on réaffiche tout le site
+    const [, setLangTick] = useState(0);
+    useEffect(() => onLangChange(() => setLangTick(n => n + 1)), []);
     const [screen, setScreen] = useState(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("carte") ? "map" : "home"));
     const [regStep, setRegStep] = useState(1);
     const [form, setForm] = useState({ firstName: "", lastName: "", email: "", ...pickerState(null), semester: "fall", lookingFor: [], countryCode: "+33", whatsappNumber: "", consent: false });
@@ -729,7 +765,7 @@ export default function App() {
                 const data = await res.json();
                 if (!res.ok) { setVerifError(data.error); setLoading(false); return; }
                 setRegStep(2);
-        } catch { setVerifError("Erreur réseau. Réessaie."); }
+        } catch { setVerifError(tr("Erreur réseau. Réessaie.", "Network error. Try again.")); }
         setLoading(false);
   }
 
@@ -744,7 +780,7 @@ export default function App() {
                 // directement à son espace au lieu de lui refaire remplir l'inscription.
                 if (await openExistingAccount(data.token)) { setLoading(false); return; }
                 setRegStep(3);
-        } catch { setVerifError("Erreur réseau. Réessaie."); }
+        } catch { setVerifError(tr("Erreur réseau. Réessaie.", "Network error. Try again.")); }
         setLoading(false);
   }
 
@@ -774,7 +810,7 @@ export default function App() {
         } catch (e) {
                 // Filet de sécurité : si le compte existe déjà, on ouvre simplement son espace.
                 if (token && await openExistingAccount(token)) { setLoading(false); return; }
-                setError(e.message || "Une erreur est survenue.");
+                setError(e.message || tr("Une erreur est survenue.", "Something went wrong."));
         }
         setLoading(false);
   }
@@ -787,7 +823,7 @@ export default function App() {
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error);
                 setLookupCodeSent(true);
-        } catch (e) { setError(e.message || "Erreur réseau. Réessaie."); }
+        } catch (e) { setError(e.message || tr("Erreur réseau. Réessaie.", "Network error. Try again.")); }
         setLoading(false);
   }
 
@@ -803,7 +839,7 @@ export default function App() {
                 setMatches(result.matches || []); setSecondMatches(result.secondMatches || []);
                 setScreen("matches");
         } catch (e) {
-                setError(e.message || "Une erreur est survenue.");
+                setError(e.message || tr("Une erreur est survenue.", "Something went wrong."));
         }
         setLoading(false);
   }
@@ -824,7 +860,7 @@ export default function App() {
         const res = await fetch("/api/map-visibility", { method: "POST", headers: authHeaders(token), body: JSON.stringify({ show, fullName }) });
         if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
-                throw new Error(`${data.error || "Impossible d'enregistrer ton choix. Réessaie."}${data.code ? ` (code ${data.code})` : ` (erreur ${res.status})`}`);
+                throw new Error(`${data.error || tr("Impossible d'enregistrer ton choix. Réessaie.", "Couldn't save your choice. Try again.")}${data.code ? ` (code ${data.code})` : ` (${tr("erreur", "error")} ${res.status})`}`);
         }
         setRegistered(r => ({ ...r, ...(show !== undefined && { showOnMap: show }), ...(fullName !== undefined && { showFullName: fullName }) }));
   }
@@ -835,13 +871,13 @@ export default function App() {
   function pickHome(d) {
         const city = (mapCities || []).find(c => c.city === d.city && c.country === d.country);
         const pick = { dest: d, cityCount: city?.count || 0, schoolCount: 0, initials: [] };
-        setHomeQuery(d.school ? `${d.school} – ${d.city}` : d.city);
+        setHomeQuery(d.school ? `${d.school} – ${cityName(d.city)}` : cityName(d.city));
         setHomePick(pick);
         if (d.school) getDestinationPreview(d.school).then(p => setHomePick(cur => (cur && cur.dest === d ? { ...cur, schoolCount: p.count || 0, initials: p.initials || [] } : cur))).catch(() => {});
   }
   // Inscription avec la destination déjà choisie sur l'accueil
   function startRegister(d) {
-        if (d?.school) setForm(f => ({ ...f, ...pickerState(null), destQuery: `${d.school} – ${d.city}`, destination: { school: d.school, city: d.city, country: d.country } }));
+        if (d?.school) setForm(f => ({ ...f, ...pickerState(null), destQuery: `${d.school} – ${cityName(d.city)}`, destination: { school: d.school, city: d.city, country: d.country } }));
         go("register");
   }
 
@@ -855,24 +891,24 @@ export default function App() {
           <Page go={go} registered={registered} width={1080} center>
             <div className="tpo-hero">
               <div>
-                <p style={{ fontSize: 14, color: T.muted, margin: "0 0 6px" }}>Bon retour</p>
+                <p style={{ fontSize: 14, color: T.muted, margin: "0 0 6px" }}>{tr("Bon retour", "Welcome back")}</p>
                 <h1 style={{ fontFamily: T.serif, fontSize: "clamp(32px, 5vw, 46px)", fontWeight: 600, color: T.text, margin: "0 0 24px", lineHeight: 1.1, letterSpacing: "-0.8px" }}>
-                  Bonjour {registered.firstName}
+                  {tr("Bonjour", "Hi")} {registered.firstName}
                 </h1>
                 <DestinationBanner T={T} me={registered} compact />
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 12 }}>
                   <button onClick={() => go("matches", "matchs")} style={tile}>
-                    <span style={{ display: "block", fontSize: 13, color: T.muted }}>Mes matchs</span>
+                    <span style={{ display: "block", fontSize: 13, color: T.muted }}>{tr("Mes matchs", "My matches")}</span>
                     <span style={{ display: "block", fontSize: 28, fontWeight: 600, color: T.text, lineHeight: 1.2, margin: "4px 0" }}>{matches.length}</span>
-                    <span style={{ display: "block", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{matches.length ? firstNames : "Partage le lien à ta promo"}</span>
+                    <span style={{ display: "block", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{matches.length ? firstNames : tr("Partage le lien à ta promo", "Share the link with your class")}</span>
                   </button>
                   <button onClick={() => go("matches", "depart")} style={tile}>
-                    <span style={{ display: "block", fontSize: 13, color: T.muted }}>Mon départ</span>
+                    <span style={{ display: "block", fontSize: 13, color: T.muted }}>{tr("Mon départ", "My departure")}</span>
                     <span style={{ display: "block", fontSize: 28, fontWeight: 600, color: T.text, lineHeight: 1.2, margin: "4px 0" }}>{prog.done}<span style={{ fontSize: 16, color: T.faint }}> / {prog.total}</span></span>
                     <span style={{ display: "block", height: 4, background: T.bgHover, borderRadius: 2, marginTop: 8 }}><span style={{ display: "block", height: 4, width: `${(prog.done / prog.total) * 100}%`, background: T.navy, borderRadius: 2 }} /></span>
                   </button>
                 </div>
-                <button onClick={() => go("matches")} style={{ ...btnPrimary(), width: "auto", padding: "14px 28px", marginTop: 24 }}>Aller à mon espace</button>
+                <button onClick={() => go("matches")} style={{ ...btnPrimary(), width: "auto", padding: "14px 28px", marginTop: 24 }}>{tr("Aller à mon espace", "Go to my space")}</button>
               </div>
               <HomeGlobe T={T} cities={mapCities} myDest={registered.destination} onPick={() => go("map")} onOpenMap={() => go("map")} />
             </div>
@@ -887,15 +923,15 @@ export default function App() {
           <Page go={go} registered={registered} width={1080} center>
             <div className="tpo-hero">
               <div>
-                <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px" }}>emlyon GBBA · Promo 2026–2027</p>
+                <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px" }}>emlyon GBBA · {tr("Promo 2026–2027", "Class of 2026–2027")}</p>
                 <h1 style={{ fontFamily: T.serif, fontSize: "clamp(36px, 5.5vw, 52px)", fontWeight: 600, color: T.text, margin: "0 0 20px", lineHeight: 1.1, letterSpacing: "-0.8px" }}>
-                  Tu pars où en échange ?
+                  {tr("Tu pars où en échange ?", "Where are you going abroad?")}
                 </h1>
                 <p style={{ fontSize: 18, color: T.muted, margin: "0 0 28px", lineHeight: 1.6, maxWidth: 440 }}>
-                  Retrouve les étudiants emlyon qui partent au même endroit que toi, en échange ou en stage.
+                  {tr("Retrouve les étudiants emlyon qui partent au même endroit que toi, en échange ou en stage.", "Find the emlyon students going to the same place as you, on exchange or for an internship.")}
                 </p>
                 <div style={{ maxWidth: 460 }}>
-                  <label style={{ display: "block", fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 8px" }}>Tape ta destination</label>
+                  <label style={{ display: "block", fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 8px" }}>{tr("Tape ta destination", "Type your destination")}</label>
                   <DestSearch value={homeQuery} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
                   {pick ? (
                     <div className="tpo-fade" style={{ marginTop: 14, padding: "20px 20px 18px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg, background: T.bgCard }}>
@@ -907,29 +943,30 @@ export default function App() {
                             ))}
                           </div>
                           <p style={{ margin: 0, fontSize: 16, color: T.text, lineHeight: 1.5 }}>
-                            <strong style={{ fontWeight: 600 }}>{pick.cityCount} étudiant{pick.cityCount > 1 ? "s" : ""} emlyon</strong> {pick.cityCount > 1 ? "partent" : "part"} à {pick.dest.city}
+                            {tr(<><strong style={{ fontWeight: 600 }}>{pick.cityCount} étudiant{pick.cityCount > 1 ? "s" : ""} emlyon</strong> {pick.cityCount > 1 ? "partent" : "part"} à {pick.dest.city}</>,
+                                <><strong style={{ fontWeight: 600 }}>{pick.cityCount} emlyon student{pick.cityCount > 1 ? "s" : ""}</strong> {pick.cityCount > 1 ? "are" : "is"} going to {cityName(pick.dest.city)}</>)}
                           </p>
-                          {pick.dest.school && pick.schoolCount > 0 && <p style={{ margin: "2px 0 0", fontSize: 14, color: T.muted }}>dont {pick.schoolCount} à {pick.dest.school}</p>}
+                          {pick.dest.school && pick.schoolCount > 0 && <p style={{ margin: "2px 0 0", fontSize: 14, color: T.muted }}>{tr(`dont ${pick.schoolCount} à ${pick.dest.school}`, `including ${pick.schoolCount} at ${pick.dest.school}`)}</p>}
                         </>
                       ) : (
-                        <p style={{ margin: 0, fontSize: 16, color: T.text, lineHeight: 1.5 }}>Personne n'est encore inscrit à {pick.dest.city}. Sois le premier : on te prévient dès que quelqu'un te rejoint.</p>
+                        <p style={{ margin: 0, fontSize: 16, color: T.text, lineHeight: 1.5 }}>{tr(`Personne n'est encore inscrit à ${pick.dest.city}. Sois le premier : on te prévient dès que quelqu'un te rejoint.`, `Nobody has signed up for ${cityName(pick.dest.city)} yet. Be the first: we'll let you know as soon as someone joins.`)}</p>
                       )}
                       <button onClick={() => startRegister(pick.dest)} style={{ ...btnPrimary(), marginTop: 16 }}>
-                        {pick.cityCount > 0 ? "Voir qui part" : "M'inscrire"}
+                        {pick.cityCount > 0 ? tr("Voir qui part", "See who's going") : tr("M'inscrire", "Sign me up")}
                       </button>
-                      <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint, textAlign: "center" }}>1 minute, avec ton adresse emlyon</p>
+                      <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint, textAlign: "center" }}>{tr("1 minute, avec ton adresse emlyon", "1 minute, with your emlyon email")}</p>
                     </div>
                   ) : (
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, marginTop: 18 }}>
-                      <button onClick={() => go("register")} style={{ ...btnPrimary(), width: "auto", padding: "14px 28px" }}>Trouver mes matchs</button>
+                      <button onClick={() => go("register")} style={{ ...btnPrimary(), width: "auto", padding: "14px 28px" }}>{tr("Trouver mes matchs", "Find my matches")}</button>
                       <button onClick={() => go("lookup")} style={{ background: "none", border: "none", padding: 0, fontSize: 15, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 4 }}>
-                        J'ai déjà un compte
+                        {tr("J'ai déjà un compte", "I already have an account")}
                       </button>
                     </div>
                   )}
                 </div>
                 <p style={{ fontSize: 14, color: T.faint, margin: "28px 0 0" }}>
-                  {stats && typeof stats.total === "number" ? `${stats.total} étudiants inscrits · ${stats.countries} pays` : " "}
+                  {stats && typeof stats.total === "number" ? tr(`${stats.total} étudiants inscrits · ${stats.countries} pays`, `${stats.total} students signed up · ${stats.countries} countries`) : " "}
                 </p>
               </div>
               <HomeGlobe T={T} cities={mapCities} focus={pick?.dest || null} onPick={c => pickHome({ city: c.city, country: c.country })} onOpenMap={() => go("map")} />
@@ -941,7 +978,7 @@ export default function App() {
   // ── REGISTER ──
   const stepHeader = (n, title, sub) => (
         <>
-          <p style={eyebrow}>Étape {n} sur 4</p>
+          <p style={eyebrow}>{tr(`Étape ${n} sur 4`, `Step ${n} of 4`)}</p>
           <h2 style={h2Style}>{title}</h2>
           {sub && <p style={{ fontSize: 15, color: T.muted, margin: "0 0 32px", lineHeight: 1.6 }}>{sub}</p>}
         </>
@@ -951,19 +988,19 @@ export default function App() {
   if (screen === "register") return (
         <Page go={go} registered={registered}>
           <button onClick={() => { if (regStep === 1) go("home"); else setRegStep(s => s - 1); setError(""); setVerifError(""); }} style={{ ...pillBack, marginBottom: 24 }}>
-            ← Retour
+            ← {tr("Retour", "Back")}
           </button>
           <ProgressBar step={regStep} total={4} />
 
           {regStep === 1 && (
             <div>
-              {stepHeader(1, "Qui es-tu ?", "Utilise ton adresse email emlyon.")}
+              {stepHeader(1, tr("Qui es-tu ?", "Who are you?"), tr("Utilise ton adresse email emlyon.", "Use your emlyon email address."))}
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <input placeholder="Prénom" value={form.firstName} autoFocus
+                  <input placeholder={tr("Prénom", "First name")} value={form.firstName} autoFocus
                          onChange={e => { const firstName = e.target.value; const email = firstName && form.lastName ? `${norm(firstName)}.${norm(form.lastName)}${DOMAIN}` : form.email; setForm(f => ({ ...f, firstName, email })); }}
                          style={inputStyle} />
-                  <input placeholder="Nom" value={form.lastName}
+                  <input placeholder={tr("Nom", "Last name")} value={form.lastName}
                          onChange={e => { const lastName = e.target.value; const email = form.firstName && lastName ? `${norm(form.firstName)}.${norm(lastName)}${DOMAIN}` : form.email; setForm(f => ({ ...f, lastName, email })); }}
                          style={inputStyle} />
                 </div>
@@ -973,14 +1010,15 @@ export default function App() {
                 <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", margin: "8px 0" }}>
                   <input type="checkbox" checked={form.consent} onChange={e => setForm(f => ({ ...f, consent: e.target.checked }))} style={{ marginTop: 3, width: 16, height: 16, flexShrink: 0, cursor: "pointer", accentColor: T.navy }} />
                   <span style={{ fontSize: 13, color: T.muted, lineHeight: 1.6 }}>
-                    J'accepte que mes coordonnées soient partagées avec mes matchs (étudiants emlyon de la même université ou entreprise, ou de la même ville pour un stage ou un freemover), que mon prénom, mon université ou entreprise et mon semestre apparaissent sur la carte pour les étudiants connectés, et que l'équipe utilise mes informations pour me recommander les bons plans de ma ville.{" "}
-                    <span onClick={e => { e.preventDefault(); go("privacy"); }} style={{ color: T.text, textDecoration: "underline", cursor: "pointer" }}>En savoir plus</span>
+                    {tr("J'accepte que mes coordonnées soient partagées avec mes matchs (étudiants emlyon de la même université ou entreprise, ou de la même ville pour un stage ou un freemover), que mon prénom, mon université ou entreprise et mon semestre apparaissent sur la carte pour les étudiants connectés, et que l'équipe utilise mes informations pour me recommander les bons plans de ma ville.",
+                        "I agree that my contact details are shared with my matches (emlyon students at the same university or company, or in the same city for an internship or freemover), that my first name, university or company and semester appear on the map for logged-in students, and that the team uses my information to recommend good tips for my city.")}{" "}
+                    <span onClick={e => { e.preventDefault(); go("privacy"); }} style={{ color: T.text, textDecoration: "underline", cursor: "pointer" }}>{tr("En savoir plus", "Learn more")}</span>
                   </span>
                 </label>
-                <button onClick={(e) => { e.preventDefault(); setError(""); if (!form.firstName.trim() || !form.lastName.trim()) { setError("Entre ton prénom et ton nom."); return; } if (!form.email.endsWith(DOMAIN)) { setError("Utilise ton adresse @edu.em-lyon.com"); return; } if (!form.consent) { setError("Tu dois accepter les conditions pour continuer."); return; } setError(""); sendVerifCode(); }}
+                <button onClick={(e) => { e.preventDefault(); setError(""); if (!form.firstName.trim() || !form.lastName.trim()) { setError(tr("Entre ton prénom et ton nom.", "Enter your first and last name.")); return; } if (!form.email.endsWith(DOMAIN)) { setError(tr("Utilise ton adresse @edu.em-lyon.com", "Use your @edu.em-lyon.com address")); return; } if (!form.consent) { setError(tr("Tu dois accepter les conditions pour continuer.", "You need to accept the terms to continue.")); return; } setError(""); sendVerifCode(); }}
                         disabled={!step1Valid() || loading}
                         style={{ ...btnPrimary(!!step1Valid()), opacity: loading ? 0.7 : 1 }}>
-                  {loading ? "Envoi du code…" : "Continuer"}
+                  {loading ? tr("Envoi du code…", "Sending code…") : tr("Continuer", "Continue")}
                 </button>
               </div>
             </div>
@@ -988,9 +1026,9 @@ export default function App() {
 
           {regStep === 2 && (
             <div>
-              {stepHeader(2, "Vérifie ton email")}
+              {stepHeader(2, tr("Vérifie ton email", "Check your email"))}
               <p style={{ fontSize: 15, color: T.muted, margin: "0 0 32px", lineHeight: 1.6 }}>
-                Entre le code à 6 chiffres envoyé à <span style={{ color: T.text, fontWeight: 500, wordBreak: "break-all" }}>{form.email}</span>
+                {tr("Entre le code à 6 chiffres envoyé à", "Enter the 6-digit code sent to")} <span style={{ color: T.text, fontWeight: 500, wordBreak: "break-all" }}>{form.email}</span>
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <input type="text" inputMode="numeric" maxLength={6} autoComplete="one-time-code" placeholder="000000" value={verifCode}
@@ -1000,10 +1038,10 @@ export default function App() {
                 {errText(verifError)}
                 <button onClick={verifyCode} disabled={loading || verifCode.length !== 6}
                         style={{ ...btnPrimary(verifCode.length === 6), opacity: loading ? 0.7 : 1 }}>
-                  {loading ? "Vérification…" : "Confirmer"}
+                  {loading ? tr("Vérification…", "Checking…") : tr("Confirmer", "Confirm")}
                 </button>
                 <button onClick={() => { setVerifCode(""); sendVerifCode(); }} disabled={loading} style={btnGhost}>
-                  Renvoyer le code
+                  {tr("Renvoyer le code", "Resend the code")}
                 </button>
               </div>
             </div>
@@ -1011,7 +1049,7 @@ export default function App() {
 
           {regStep === 3 && (
             <div>
-              {stepHeader(3, "Tu pars où ?", "En échange, en freemover ou en stage.")}
+              {stepHeader(3, tr("Tu pars où ?", "Where are you going?"), tr("En échange, en freemover ou en stage.", "On exchange, as a freemover or for an internship."))}
               <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
                 <div>
                   <DestinationPicker value={form}
@@ -1021,13 +1059,14 @@ export default function App() {
                   {pickedDestination(form) && (form.tripType === "exchange" || destPreview.count > 0) && (
                     <p style={{ margin: "10px 0 0", fontSize: 14, color: destPreview.count > 0 ? T.green : T.muted }}>
                       {destPreview.count > 0
-                        ? `${destPreview.count} étudiant${destPreview.count > 1 ? "s" : ""} emlyon ${destPreview.count > 1 ? "y sont" : "y est"} déjà inscrit${destPreview.count > 1 ? "s" : ""}${form.tripType === "exchange" ? "" : ` à ${form.city.trim()}`}.`
-                        : "Tu es le premier pour cette destination."}
+                        ? tr(`${destPreview.count} étudiant${destPreview.count > 1 ? "s" : ""} emlyon ${destPreview.count > 1 ? "y sont" : "y est"} déjà inscrit${destPreview.count > 1 ? "s" : ""}${form.tripType === "exchange" ? "" : ` à ${form.city.trim()}`}.`,
+                             `${destPreview.count} emlyon student${destPreview.count > 1 ? "s have" : " has"} already signed up${form.tripType === "exchange" ? " here" : ` in ${form.city.trim()}`}.`)
+                        : tr("Tu es le premier pour cette destination.", "You're the first for this destination.")}
                     </p>
                   )}
                 </div>
                 <div>
-                  <p style={{ fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 12px" }}>{form.tripType === "internship" ? "Période" : "Semestre"}</p>
+                  <p style={{ fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 12px" }}>{form.tripType === "internship" ? tr("Période", "Period") : tr("Semestre", "Semester")}</p>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
                     {semesterOptions(form.tripType).map(o => (
                       <SemCard key={o.val} {...o} active={form.semester === o.val} onClick={() => setForm(f => ({ ...f, semester: o.val }))} />
@@ -1035,9 +1074,9 @@ export default function App() {
                   </div>
                 </div>
                 <div>
-                  <p style={{ fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 12px" }}>Je cherche <span style={{ fontWeight: 400, color: T.faint }}>(facultatif)</span></p>
+                  <p style={{ fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 12px" }}>{tr("Je cherche", "I'm looking for")} <span style={{ fontWeight: 400, color: T.faint }}>{tr("(facultatif)", "(optional)")}</span></p>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {LOOKING_OPTIONS.map(([val, label]) => {
+                    {lookingOptions().map(([val, label]) => {
                       const active = form.lookingFor.includes(val);
                       return (
                         <button key={val} aria-pressed={active} onClick={() => setForm(f => ({ ...f, lookingFor: active ? f.lookingFor.filter(x => x !== val) : [...f.lookingFor, val] }))}
@@ -1049,7 +1088,7 @@ export default function App() {
                   </div>
                 </div>
                 <button onClick={() => step2Valid() && setRegStep(4)} disabled={!step2Valid()} style={btnPrimary(step2Valid())}>
-                  Continuer
+                  {tr("Continuer", "Continue")}
                 </button>
               </div>
             </div>
@@ -1057,16 +1096,16 @@ export default function App() {
 
           {regStep === 4 && (
             <div>
-              {stepHeader(4, "Ton numéro WhatsApp", "Tes matchs pourront te contacter directement.")}
+              {stepHeader(4, tr("Ton numéro WhatsApp", "Your WhatsApp number"), tr("Tes matchs pourront te contacter directement.", "Your matches will be able to contact you directly."))}
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <input type="text" placeholder="+33 6 12 34 56 78" value={form.whatsappNumber} autoFocus pattern=".*" inputMode="tel"
                        onChange={e => setForm(f => ({ ...f, whatsappNumber: e.target.value }))}
                        style={inputStyle} />
-                <p style={{ margin: 0, fontSize: 13, color: T.faint }}>Avec l'indicatif si ton numéro n'est pas français.</p>
+                <p style={{ margin: 0, fontSize: 13, color: T.faint }}>{tr("Avec l'indicatif si ton numéro n'est pas français.", "Include the country code if your number isn't French.")}</p>
                 {errText(error)}
-                <button onClick={() => { if (!form.whatsappNumber.trim()) { setError("Entre ton numéro WhatsApp pour continuer."); return; } handleSubmit(); }} disabled={loading}
+                <button onClick={() => { if (!form.whatsappNumber.trim()) { setError(tr("Entre ton numéro WhatsApp pour continuer.", "Enter your WhatsApp number to continue.")); return; } handleSubmit(); }} disabled={loading}
                         style={{ ...btnPrimary(!!form.whatsappNumber.trim()), cursor: "pointer", opacity: loading ? 0.7 : 1 }}>
-                  {loading ? "Inscription en cours…" : "Voir mes matchs"}
+                  {loading ? tr("Inscription en cours…", "Signing you up…") : tr("Voir mes matchs", "See my matches")}
                 </button>
               </div>
             </div>
@@ -1077,10 +1116,10 @@ export default function App() {
     // ── LOOKUP ──
     if (screen === "lookup") return (
           <Page go={go} registered={registered}>
-            <button onClick={() => go("home")} style={{ ...pillBack, marginBottom: 40 }}>← Retour</button>
-            <h2 style={h2Style}>Accéder à mon espace</h2>
+            <button onClick={() => go("home")} style={{ ...pillBack, marginBottom: 40 }}>← {tr("Retour", "Back")}</button>
+            <h2 style={h2Style}>{tr("Accéder à mon espace", "Go to my space")}</h2>
             <p style={{ fontSize: 15, color: T.muted, margin: "0 0 32px", lineHeight: 1.6 }}>
-              {!lookupCodeSent ? "Entre l'adresse avec laquelle tu t'es inscrit. On t'envoie un code." : <>Entre le code à 6 chiffres envoyé à <span style={{ color: T.text, fontWeight: 500 }}>{lookupEmail}</span></>}
+              {!lookupCodeSent ? tr("Entre l'adresse avec laquelle tu t'es inscrit. On t'envoie un code.", "Enter the address you signed up with. We'll send you a code.") : <>{tr("Entre le code à 6 chiffres envoyé à", "Enter the 6-digit code sent to")} <span style={{ color: T.text, fontWeight: 500 }}>{lookupEmail}</span></>}
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {!lookupCodeSent ? (<>
@@ -1088,7 +1127,7 @@ export default function App() {
                 {errText(error)}
                 <button onClick={sendLookupCode} disabled={loading || !lookupEmail.includes("@")}
                         style={btnPrimary(!loading && lookupEmail.includes("@"))}>
-                  {loading ? "Envoi du code…" : "Recevoir un code"}
+                  {loading ? tr("Envoi du code…", "Sending code…") : tr("Recevoir un code", "Get a code")}
                 </button>
               </>) : (<>
                 <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={lookupCode} autoFocus
@@ -1098,15 +1137,15 @@ export default function App() {
                 {errText(error)}
                 <button onClick={handleLookup} disabled={loading || lookupCode.length !== 6}
                         style={btnPrimary(!loading && lookupCode.length === 6)}>
-                  {loading ? "Vérification…" : "Accéder à mon espace"}
+                  {loading ? tr("Vérification…", "Checking…") : tr("Accéder à mon espace", "Go to my space")}
                 </button>
                 <button onClick={() => { setLookupCodeSent(false); setLookupCode(""); setError(""); }} style={btnGhost}>
-                  Changer d'adresse
+                  {tr("Changer d'adresse", "Use another address")}
                 </button>
               </>)}
               <p style={{ margin: "24px 0 0", fontSize: 14, color: T.muted, textAlign: "center" }}>
-                Pas encore inscrit ?{" "}
-                <button onClick={() => go("register")} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>S'inscrire</button>
+                {tr("Pas encore inscrit ?", "Not signed up yet?")}{" "}
+                <button onClick={() => go("register")} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("S'inscrire", "Sign up")}</button>
               </p>
             </div>
           </Page>
@@ -1120,7 +1159,7 @@ export default function App() {
                        onSaveSecondTrip={async trip => {
                          const res = await fetch("/api/update-profile", { method: "POST", headers: authHeaders(token), body: JSON.stringify({ secondTrip: trip }) });
                          const data = await res.json().catch(() => ({}));
-                         if (!res.ok) throw new Error(data.error || "Impossible d'enregistrer. Réessaie.");
+                         if (!res.ok) throw new Error(data.error || tr("Impossible d'enregistrer. Réessaie.", "Couldn't save. Try again."));
                          setRegistered(data.student);
                          setMatches(data.matches || []); setSecondMatches(data.secondMatches || []);
                        }}
@@ -1129,11 +1168,11 @@ export default function App() {
                          const res = await fetch("/api/update-profile", { method: "POST", headers: authHeaders(token),
                            body: JSON.stringify({ firstName: f.firstName, lastName: f.lastName, whatsapp: f.whatsapp, semester: f.semester, lookingFor: f.lookingFor, tripType: f.tripType, destination: pickedDestination(f) }) });
                          const data = await res.json().catch(() => ({}));
-                         if (!res.ok) throw new Error(data.error || "Impossible d'enregistrer. Réessaie.");
+                         if (!res.ok) throw new Error(data.error || tr("Impossible d'enregistrer. Réessaie.", "Couldn't save. Try again."));
                          setRegistered(data.student);
                          setMatches(data.matches || []); setSecondMatches(data.secondMatches || []);
                        }}
-                       shareProps={{ url: SITE_URL, message: destinationMessage(registered.destination, registered.semester), title: "Plus on est d'inscrits, plus tu as de matchs", subtitle: "Envoie le lien dans ton groupe de promo." }}
+                       shareProps={{ url: SITE_URL, message: destinationMessage(registered.destination, registered.semester), title: tr("Plus on est d'inscrits, plus tu as de matchs", "The more people sign up, the more matches you get"), subtitle: tr("Envoie le lien dans ton groupe de promo.", "Send the link to your class group chat.") }}
                        onLogout={() => { fetch("/api/matches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ logout: true }) }).catch(() => {}); saveToken(null); setToken(null); setRegistered(null); setMatches([]); setScreen("home"); window.scrollTo(0, 0); }}
                        onDelete={async () => {
                          try {
@@ -1141,7 +1180,7 @@ export default function App() {
                            if (!res.ok) throw new Error();
                            saveToken(null); setToken(null);
                            setRegistered(null); setMatches([]); setScreen("home"); window.scrollTo(0, 0);
-                         } catch { alert("Erreur lors de la suppression. Contacte monzatpaul@gmail.com"); }
+                         } catch { alert(tr("Erreur lors de la suppression. Contacte monzatpaul@gmail.com", "Deletion failed. Contact monzatpaul@gmail.com")); }
                        }} />
           </Page>
         );
@@ -1151,7 +1190,7 @@ if (screen === "map") {
       return (
         <Page go={go} registered={registered} width={820}>
           <WorldMap T={T} myDest={registered?.destination || null} token={registered ? token : null} onLogin={() => go("lookup")} me={registered} onMapSettings={saveMapSettings}
-                    backLabel={fromMatches ? "Mon espace" : "Retour"}
+                    backLabel={fromMatches ? tr("Mon espace", "My space") : tr("Retour", "Back")}
                     onBack={() => { if (window.location.search) window.history.replaceState(null, "", window.location.pathname); go(fromMatches ? "matches" : "home"); }} />
         </Page>
       );
@@ -1159,10 +1198,10 @@ if (screen === "map") {
     // ── PRIVACY ──
     if (screen === "privacy") return (
           <Page go={go} registered={registered} width={620}>
-                        <button onClick={() => go(registered ? "matches" : "home")} style={{ ...pillBack, marginBottom: 40 }}>← Retour</button>
-                        <h1 style={{ ...h2Style, fontSize: 34 }}>Politique de confidentialité</h1>
-                        <p style={{ fontSize: 14, color: T.faint, margin: "0 0 48px" }}>Dernière mise à jour : novembre 2026</p>
-                  {[
+                        <button onClick={() => go(registered ? "matches" : "home")} style={{ ...pillBack, marginBottom: 40 }}>← {tr("Retour", "Back")}</button>
+                        <h1 style={{ ...h2Style, fontSize: 34 }}>{tr("Politique de confidentialité", "Privacy policy")}</h1>
+                        <p style={{ fontSize: 14, color: T.faint, margin: "0 0 48px" }}>{tr("Dernière mise à jour : novembre 2026", "Last updated: November 2026")}</p>
+                  {tr([
             { title: "Qui sommes-nous ?", content: "Tu pars où en échange ? est une application créée par des étudiants emlyon pour les étudiants emlyon qui partent en échange académique. Ce projet n'est pas affilié officiellement à emlyon business school." },
             { title: "Quelles données collectons-nous ?", content: "Lors de ton inscription, nous collectons : ton prénom et ton nom, ton adresse email @edu.em-lyon.com, le type de départ (échange, freemover ou stage), ta destination (université ou entreprise, ville, pays), ton semestre ou ta période, ce que tu recherches (coloc, amis…) et ton numéro WhatsApp. Pour un stage ou un freemover, nous enregistrons aussi les coordonnées approximatives de la ville, pour la placer sur la carte." },
             { title: "Pourquoi collectons-nous ces données ?", content: "Pour deux raisons. D'abord, te mettre en relation avec les autres étudiants emlyon qui partent au même endroit que toi. Ensuite, t'aider à t'installer dans ta ville : notre équipe s'appuie sur l'expérience des anciens étudiants partis aux mêmes endroits pour repérer les meilleurs bons plans de chaque ville (logement, transports, démarches, vie sur place). Ta destination, ton semestre, ce que tu recherches et tes coordonnées peuvent être utilisés pour te recommander ces bons plans." },
@@ -1172,13 +1211,13 @@ if (screen === "map") {
             { title: "Combien de temps garde-t-on tes données ?", content: "Tes données sont conservées jusqu'à la fin de l'année académique 2026-2027, ou jusqu'à ce que tu demandes leur suppression." },
             { title: "Tes droits (RGPD)", content: "Tu as le droit d'accéder à tes données, de les corriger, de t'opposer à leur utilisation pour les recommandations, de te retirer de la carte et de les supprimer à tout moment, via « Supprimer mon inscription » dans ton espace. Pour toute question, contacte monzatpaul@gmail.com." },
             { title: "Sécurité", content: "Les données sont stockées sur Supabase, une infrastructure sécurisée hébergée en Europe. Ton numéro WhatsApp n'est visible que par tes matchs et par l'équipe du projet. Pour placer une ville de stage ou de freemover sur la carte, seuls le nom de la ville et du pays sont envoyés au service de cartographie OpenStreetMap, sans aucune information sur toi." },
-                    ].map(({ title, content }) => (
+                    ], PRIVACY_EN).map(({ title, content }) => (
                                 <div key={title} style={{ marginBottom: 32 }}>
                                             <h2 style={{ fontSize: 16, fontWeight: 600, color: T.text, margin: "0 0 6px" }}>{title}</h2>
                                             <p style={{ fontSize: 15, color: T.muted, lineHeight: 1.75, margin: 0 }}>{content}</p>
                                 </div>
                               ))}
-                        <p style={{ margin: "16px 0 0", paddingTop: 24, borderTop: `1px solid ${T.border}`, fontSize: 14, color: T.muted }}>Contact : <span style={{ color: T.text }}>monzatpaul@gmail.com</span></p>
+                        <p style={{ margin: "16px 0 0", paddingTop: 24, borderTop: `1px solid ${T.border}`, fontSize: 14, color: T.muted }}>{tr("Contact :", "Contact:")} <span style={{ color: T.text }}>monzatpaul@gmail.com</span></p>
           </Page>
         );
   

@@ -1,5 +1,6 @@
 import { requireUser } from "./_lib/auth.js";
 import { isDemo, DEMO_EMAIL, fakeMatches } from "./_lib/demo.js";
+import { localize } from "./_lib/i18n.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -7,6 +8,7 @@ const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 // Ne renvoie que le prénom, l'initiale du nom (ou le nom complet si l'étudiant l'a accepté),
 // l'école et le semestre : jamais d'email ni de numéro.
 export default async function handler(req, res) {
+  localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
 
   const cleanEmail = requireUser(req, res);

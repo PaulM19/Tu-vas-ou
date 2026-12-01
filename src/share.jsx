@@ -1,19 +1,22 @@
 import { useState } from "react";
+import { tr, cityEn } from "./i18n";
 
 // Adresse publique du site (utilisée dans les messages partagés)
 export const SITE_URL = "https://tu-pars-ou.vercel.app";
 
-const SEM_LABEL = { fall: "au Fall", spring: "au Spring", double: "en double diplôme" };
+const SEM_LABEL = { fall: ["au Fall", "in the fall"], spring: ["au Spring", "in the spring"], double: ["en double diplôme", "for a double degree"] };
 
 // Message partagé par un étudiant inscrit
 export function destinationMessage(dest, semester) {
-  const when = SEM_LABEL[semester] ? ` ${SEM_LABEL[semester]}` : "";
-  return `Je pars à ${dest.city}${when}. Et toi, tu pars où en échange ?\n` +
-         `Trouve les étudiants emlyon qui partent au même endroit que toi : ${SITE_URL}`;
+  const when = SEM_LABEL[semester] ? ` ${tr(...SEM_LABEL[semester])}` : "";
+  return tr(`Je pars à ${dest.city}${when}. Et toi, tu pars où en échange ?\n` +
+            `Trouve les étudiants emlyon qui partent au même endroit que toi : ${SITE_URL}`,
+            `I'm going to ${cityEn(dest.city)}${when}. Where are you going abroad?\n` +
+            `Find the emlyon students going to the same place as you: ${SITE_URL}`);
 }
 
 // Message partagé depuis la carte (le lien mène à la page d'accueil)
-export const MAP_MESSAGE = `Regarde où part la promo emlyon en échange :\n${SITE_URL}`;
+export const mapMessage = () => tr(`Regarde où part la promo emlyon en échange :\n${SITE_URL}`, `See where the emlyon class is going abroad:\n${SITE_URL}`);
 
 // Vert WhatsApp, un peu foncé pour que le texte blanc reste lisible
 export const WA_GREEN = "#1DA851";
@@ -53,10 +56,10 @@ export function ShareBar({ T, message, url, title, subtitle }) {
       {subtitle && <p style={{ margin: "0 0 14px", fontSize: 14, color: T.muted, lineHeight: 1.6 }}>{subtitle}</p>}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" style={{ ...btn, ...waButton }}>
-          <WhatsAppIcon size={16} /> Partager sur WhatsApp
+          <WhatsAppIcon size={16} /> {tr("Partager sur WhatsApp", "Share on WhatsApp")}
         </a>
         <button onClick={copy} style={btn}>
-          {copied ? "Lien copié" : "Copier le lien"}
+          {copied ? tr("Lien copié", "Link copied") : tr("Copier le lien", "Copy link")}
         </button>
       </div>
     </div>
