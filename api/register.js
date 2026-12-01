@@ -64,12 +64,19 @@ export default async function handler(req, res) {
     const insert = body => sbFetch("students", { method: "POST", prefer: "return=representation", body: JSON.stringify(body) });
     let { ok, status, data } = await insert({ ...row, ...extra });
 
-    // Colonnes trip_type / lat / lng pas encore créées (voir supabase/trip-type.sql)
-    if (!ok && (data?.code === "PGRST204" || data?.code === "42703")) {
-        if (tripType !== "exchange" || past || alumniOk) {
+    // Colonnes pas encore créées dans Supabase : on réessaie avec moins de champs, sans bloquer l'inscription
+    const missing = () => !ok && (data?.code === "PGRST204" || data?.code === "42703");
+    if (missing() && !past) {
+        // Sans les colonnes du réseau d'anciens (supabase/alumni.sql)
+        const { academic_year, alumni_ok, ...tripOnly } = extra;
+        ({ ok, status, data } = await insert({ ...row, ...tripOnly }));
+    }
+    if (missing()) {
+        if (tripType !== "exchange" || past) {
             console.log("Colonnes manquantes : lance supabase/trip-type.sql et supabase/alumni.sql");
             return res.status(503).json({ error: "Les inscriptions stage et freemover ne sont pas encore ouvertes. Réessaie bientôt." });
         }
+        // Sans les colonnes stage / freemover (supabase/trip-type.sql)
         ({ ok, status, data } = await insert(row));
     }
 
