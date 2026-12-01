@@ -22,9 +22,14 @@ export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).end();
 
   // Tâche quotidienne de Vercel (vercel.json, 8 h UTC) : emails de fin de séjour.
-  // Seule la tâche planifiée connaît CRON_SECRET (variable à créer dans Vercel) : personne d'autre ne peut déclencher d'envoi.
+  // Si CRON_SECRET est défini dans Vercel, seule la tâche planifiée peut lancer l'envoi.
+  // Sinon on reconnaît la tâche à son en-tête ; sans risque : chaque étudiant ne reçoit l'email qu'une fois,
+  // et seulement à la fin de son séjour, donc un appel en trop n'envoie rien de plus.
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && req.headers.authorization === `Bearer ${cronSecret}`) {
+  const isCron = cronSecret
+    ? req.headers.authorization === `Bearer ${cronSecret}`
+    : String(req.headers["user-agent"] || "").startsWith("vercel-cron/");
+  if (isCron) {
     try {
       const result = await sendAlumniEmails();
       console.log("Emails de fin de séjour :", result);
