@@ -6,6 +6,8 @@
 alter table students add column if not exists academic_year integer not null default 2026;
 -- Accord pour rester visible comme ancien après le séjour (non par défaut, RGPD)
 alter table students add column if not exists alumni_ok boolean not null default false;
+-- Date d'envoi de l'email de fin de séjour « Tu restes dans le réseau d'anciens ? » (envoyé une seule fois)
+alter table students add column if not exists alumni_email_sent_at timestamptz;
 notify pgrst, 'reload schema';
 
 -- ─────────────────────────────────────────────────────────────────────────────

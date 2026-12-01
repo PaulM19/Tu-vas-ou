@@ -1,4 +1,5 @@
 import { localize } from "./_lib/i18n.js";
+import { sendAlumniEmails } from "./_lib/alumniMail.js";
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
 async function sbFetch(path, options = {}) {
@@ -19,6 +20,20 @@ async function sbFetch(path, options = {}) {
 export default async function handler(req, res) {
   localize(req, res);
   if (req.method !== "GET") return res.status(405).end();
+
+  // Tâche quotidienne de Vercel (vercel.json, 8 h UTC) : emails de fin de séjour.
+  // Seule la tâche planifiée connaît CRON_SECRET (variable à créer dans Vercel) : personne d'autre ne peut déclencher d'envoi.
+  const cronSecret = process.env.CRON_SECRET;
+  if (cronSecret && req.headers.authorization === `Bearer ${cronSecret}`) {
+    try {
+      const result = await sendAlumniEmails();
+      console.log("Emails de fin de séjour :", result);
+      return res.status(200).json({ ok: true, ...result });
+    } catch (e) {
+      console.log("Erreur emails de fin de séjour :", e);
+      return res.status(500).json({ ok: false });
+    }
+  }
 
 const { school, city, country } = req.query;
 
