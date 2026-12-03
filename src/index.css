@@ -42,3 +42,4 @@ button:disabled{cursor:not-allowed}
 /* Mon espace : matchs à gauche, profil compact à droite (une seule colonne sur téléphone) */
 .tpo-space{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:start}
 @media(min-width:900px){.tpo-space{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:40px}.tpo-space-side{position:sticky;top:88px}}
+.tpo-space-col{min-width:0}

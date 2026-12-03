@@ -153,10 +153,23 @@ export async function loadMe(row) {
     extra ? matchesForTrip(withTrip(row, extra)) : { matches: [], alumni: [] },
   ]);
   return {
-    student: { ...shapeMe(row), secondTrip: shapeTrip(extra) },
+    student: { ...shapeMe(row), secondTrip: shapeTrip(extra), memberNumber: await memberNumber(row) },
     matches: main.matches, alumni: main.alumni,
     secondMatches: second.matches, secondAlumni: second.alumni,
   };
+}
+
+// Numéro de membre : rang d'inscription parmi les étudiants inscrits eux-mêmes (« Membre fondateur » ≤ 200)
+async function memberNumber(row) {
+  if (!row.created_at || row.is_seeded === true) return null;
+  try {
+    const key = process.env.SUPABASE_SERVICE_KEY;
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/students?select=id&is_seeded=eq.false&email=neq.${encodeURIComponent("demo@edu.em-lyon.com")}&created_at=lte.${encodeURIComponent(row.created_at)}&limit=1`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "count=exact" },
+    });
+    const n = Number((r.headers.get("content-range") || "").split("/")[1]);
+    return r.ok && n > 0 ? n : null;
+  } catch { return null; }
 }
 
 // Coordonnées d'une ville (pour la placer sur la carte), via OpenStreetMap.

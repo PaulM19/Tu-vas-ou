@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CITY_PHOTOS } from "./cityPhotos";
-import { avatarColor } from "./avatar";
+import { avatarColor } from "./avatarColor";
 import { waButton, WhatsAppIcon } from "./share";
 import { Avatar, LinkedinButton } from "./Avatar";
 import { connectAction } from "./WorldMap";
@@ -64,11 +64,27 @@ function timeStat(semester, year = 2026, now = new Date()) {
     return { value: -days <= 31 ? tr(`J-${-days}`, `${-days} days`) : tr(`${w} sem.`, `${w} wks`), label: tr("avant le départ", "before departure") };
 }
 
+// Nouveautés à venir (bloc « Bientôt sur le site ») : une ligne par idée, id court sans espace
+const UPCOMING = [
+    { id: "bons-plans", title: ["Les bons plans de ta ville", "Your city's best tips"], sub: ["Logement, quartiers, démarches : les conseils des anciens qui y sont passés.", "Housing, neighbourhoods, paperwork: advice from alumni who've been there."] },
+];
+
+// « il y a 2 h », « hier »… (fil de la promo)
+function timeAgo(iso) {
+    const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    if (m < 60) return m <= 1 ? tr("à l'instant", "just now") : tr(`il y a ${m} min`, `${m} min ago`);
+    const h = Math.round(m / 60);
+    if (h < 24) return tr(`il y a ${h} h`, `${h} h ago`);
+    const d = Math.round(h / 24);
+    if (d === 1) return tr("hier", "yesterday");
+    return d < 30 ? tr(`il y a ${d} j`, `${d} days ago`) : tr(`il y a ${Math.round(d / 30)} mois`, `${Math.round(d / 30)} months ago`);
+}
+
 const read = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
 const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
 
 // Bannière « Ta destination » avec la photo de la ville (Mon espace et accueil connecté)
-export function DestinationBanner({ T, me, trip: tripData = null, stats = null, compact = false }) {
+export function DestinationBanner({ T, me, trip: tripData = null, stats = null, compact = false, badge = null }) {
     const t = tripData || me;
     const dest = t.destination;
     const trip = t.tripType || "exchange";
@@ -82,7 +98,7 @@ export function DestinationBanner({ T, me, trip: tripData = null, stats = null, 
                  backgroundImage: photo ? `linear-gradient(90deg, rgba(0,25,49,0.90) 0%, rgba(0,25,49,0.62) 50%, rgba(0,25,49,0.22) 100%), linear-gradient(0deg, rgba(0,25,49,0.55) 0%, rgba(0,25,49,0) 45%), url("${photo.src}")` : "linear-gradient(135deg, #001931 0%, #12355b 100%)",
                  backgroundSize: "cover", backgroundPosition: "center",
                }}>
-            <p style={{ margin: "0 0 10px", fontSize: 13, letterSpacing: "0.4px", textTransform: "uppercase", color: "rgba(255,255,255,0.7)" }}>{trip === "internship" ? tr("Ton stage", "Your internship") : trip === "freemover" ? tr("Ta destination · Freemover", "Your destination · Freemover") : tr("Ta destination", "Your destination")}</p>
+            <p style={{ margin: "0 0 10px", fontSize: 13, letterSpacing: "0.4px", textTransform: "uppercase", color: "rgba(255,255,255,0.7)" }}>{trip === "internship" ? tr("Ton stage", "Your internship") : trip === "freemover" ? tr("Ta destination · Freemover", "Your destination · Freemover") : tr("Ta destination", "Your destination")}{badge && <span style={{ color: T.gold }}> · {badge}</span>}</p>
             <p style={{ margin: "0 0 6px", fontFamily: T.serif, fontWeight: 600, fontSize: compact ? 28 : "clamp(34px, 6vw, 48px)", lineHeight: 1.1, textShadow: "0 1px 12px rgba(0,25,49,0.4)" }}>{cityName(dest.city)}</p>
             <p style={{ margin: "0 0 20px", fontSize: 15, color: "rgba(255,255,255,0.85)" }}>{dest.school}, {countryName(dest.country)}</p>
             <p style={{ margin: 0, fontSize: 14, color: T.gold }}>{departure(t.semester, trip, t.academicYear || me.academicYear || 2026)}</p>
@@ -177,6 +193,18 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
     // Demandes de connexion reçues (étudiants d'autres destinations)
     const [requests, setRequests] = useState([]);
     useEffect(() => { connectAction(token, { action: "requests" }).then(d => setRequests(d.requests || [])).catch(() => {}); }, [token]);
+    // Fil « En direct de la promo » et « Ça m'intéresse »
+    const [community, setCommunity] = useState(null);
+    useEffect(() => { connectAction(token, { action: "community" }).then(d => setCommunity({ recent: d.recent || [], interests: d.interests || { counts: {}, mine: [] } })).catch(() => setCommunity({ recent: [], interests: { counts: {}, mine: [] } })); }, [token]);
+    const toggleInterest = id => {
+          const on = !community?.interests?.mine?.includes(id);
+          setCommunity(c => ({ ...c, interests: {
+                mine: on ? [...c.interests.mine, id] : c.interests.mine.filter(x => x !== id),
+                counts: { ...c.interests.counts, [id]: Math.max(0, (c.interests.counts[id] || 0) + (on ? 1 : -1)) },
+          } }));
+          connectAction(token, { action: "interest", id, on }).catch(() => {});
+    };
+    const memberBadge = me.memberNumber ? (me.memberNumber <= 200 ? tr(`Membre fondateur n°${me.memberNumber}`, `Founding member #${me.memberNumber}`) : tr(`Membre n°${me.memberNumber}`, `Member #${me.memberNumber}`)) : null;
     const answer = async (r, accept) => {
           try { await connectAction(token, { action: "answer", from: r.uid, accept }); setRequests(list => list.filter(x => x.uid !== r.uid)); }
           catch { /* on laisse la demande affichée */ }
@@ -259,7 +287,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                   </div>
                 )}
 
-                <DestinationBanner T={T} me={me} trip={cur} compact stats={[
+                <DestinationBanner T={T} me={me} trip={cur} compact badge={memberBadge} stats={[
                   [String(curMatches.length), curMatches.length > 1 ? tr("matchs", "matches") : "match", () => scrollTo("matchs")],
                   ...(curAlumni.length ? [[String(curAlumni.length), curAlumni.length > 1 ? tr("anciens", "alumni") : tr("ancien", "alumnus"), () => scrollTo("anciens")]] : []),
                   ...(timeStat(cur.semester, cur.academicYear) ? [[timeStat(cur.semester, cur.academicYear).value, timeStat(cur.semester, cur.academicYear).label]] : []),
@@ -329,7 +357,8 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
               </section>
 
               {/* ── PROFIL : une carte compacte à droite ── */}
-              <aside id="sec-profil" className="tpo-space-side" style={{ scrollMarginTop: 100, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 20 }}>
+              <div className="tpo-space-col">
+              <aside id="sec-profil" style={{ scrollMarginTop: 100, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 20 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 12 }}>
                   <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: T.text }}>{tr("Mon profil", "My profile")}</h2>
                   {!editing && <button onClick={() => { setEditing(true); setSaved(false); }} style={textBtn}>{tr("Modifier", "Edit")}</button>}
@@ -415,6 +444,49 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                   </div>
                 )}
               </aside>
+
+              {/* ── EN DIRECT DE LA PROMO ── */}
+              <div style={{ marginTop: 20, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 20 }}>
+                <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 600, color: T.text }}>{tr("En direct de la promo", "Live from your class")}</h2>
+                <p style={{ margin: "0 0 10px", fontSize: 13, color: T.muted }}>{tr("Les derniers inscrits", "Latest sign-ups")}</p>
+                {community === null ? (
+                  <p style={{ margin: 0, fontSize: 14, color: T.faint }}>{tr("Chargement…", "Loading…")}</p>
+                ) : community.recent.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 14, color: T.muted }}>{tr("Rien de nouveau pour l'instant.", "Nothing new yet.")}</p>
+                ) : community.recent.slice(0, 5).map((r, i) => (
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, padding: "9px 0", borderTop: `1px solid ${T.border}`, fontSize: 14 }}>
+                    <span style={{ color: T.text, minWidth: 0 }}>
+                      <strong style={{ fontWeight: 500 }}>{r.name}</strong>{" "}
+                      {r.tripType === "internship" ? tr("part en stage à", "is interning in") : tr("a rejoint", "joined")} {cityName(r.city)}
+                    </span>
+                    <span style={{ color: T.faint, fontSize: 12, whiteSpace: "nowrap" }}>{timeAgo(r.at)}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* ── BIENTÔT SUR LE SITE ── */}
+              <div style={{ marginTop: 20, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 20 }}>
+                <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 600, color: T.text }}>{tr("Bientôt sur le site", "Coming soon")}</h2>
+                <p style={{ margin: "0 0 12px", fontSize: 13, color: T.muted }}>{tr("Dis-nous ce qui t'intéresse, on le construit en priorité", "Tell us what you want, we'll build it first")}</p>
+                {UPCOMING.map(u => {
+                  const on = !!community?.interests?.mine?.includes(u.id);
+                  const n = community?.interests?.counts?.[u.id] || 0;
+                  return (
+                    <div key={u.id} style={{ paddingTop: 12, borderTop: `1px solid ${T.border}` }}>
+                      <p style={{ margin: "0 0 4px", fontSize: 15, fontWeight: 500, color: T.text }}>{tr(...u.title)}</p>
+                      <p style={{ margin: "0 0 12px", fontSize: 14, color: T.muted, lineHeight: 1.5 }}>{tr(...u.sub)}</p>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        <button onClick={() => toggleInterest(u.id)} disabled={!community} aria-pressed={on}
+                                style={{ padding: "8px 14px", borderRadius: 99, fontSize: 14, cursor: "pointer", background: on ? T.navy : T.bgCard, color: on ? "#fff" : T.text, border: `1px solid ${on ? T.navy : T.borderStrong}` }}>
+                          {on ? tr("Ça m'intéresse ✓", "I'm interested ✓") : tr("Ça m'intéresse", "I'm interested")}
+                        </button>
+                        {n > 0 && <span style={{ fontSize: 13, color: T.faint }}>{n} {n > 1 ? tr("intéressés", "interested") : tr("intéressé", "interested")}</span>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              </div>
           </div>
         );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { avatarColor } from "./avatar";
+import { avatarColor } from "./avatarColor";
 
 // Photo de profil (LinkedIn) si disponible, sinon les initiales sur une couleur propre à la personne.
 // Si la photo ne charge plus (lien LinkedIn expiré), on repasse aux initiales.

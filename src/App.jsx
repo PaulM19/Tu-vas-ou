@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import WorldMap, { HomeGlobe, DirectoryPage } from "./WorldMap";
 import { ShareBar, SITE_URL, destinationMessage, waButton, WhatsAppIcon } from "./share";
-import { avatarColor } from "./avatar";
+import { avatarColor } from "./avatarColor";
 import { Avatar, LinkedinButton } from "./Avatar";
 import { tr, getLang, setLang, onLangChange, countryName, cityName, countryEn, cityEn, toFrCountry, toFrCity, plural } from "./i18n";
 import Dashboard, { DestinationBanner, departProgress, yearLabel } from "./Dashboard";

@@ -15,6 +15,8 @@ const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 //   { action: "request", to: <id> }            demander à se connecter
 //   { action: "answer", from: <id>, accept }   accepter / refuser une demande reçue
 //   { action: "requests" }                     demandes reçues en attente
+//   { action: "community" }                    fil « En direct de la promo » + « Ça m'intéresse »
+//   { action: "interest", id, on }             « Ça m'intéresse » sur une nouveauté à venir
 export default async function handler(req, res) {
   localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
@@ -24,6 +26,8 @@ export default async function handler(req, res) {
 
   // Compte démo : pas de vrais noms pendant une démo, seulement les matchs fictifs dans sa ville
   if (isDemo(cleanEmail)) {
+    if (req.body?.action === "community") return res.status(200).json(await demoCommunity());
+    if (req.body?.action === "interest") return res.status(200).json({ ok: true });
     const people = [];
     const me = await fetch(`${SUPABASE_URL}/rest/v1/students?select=*&email=eq.${encodeURIComponent(DEMO_EMAIL)}&limit=1`, {
       headers: { apikey: process.env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}` },
@@ -53,6 +57,8 @@ export default async function handler(req, res) {
     if (action === "request") out = await requestConnection(viewer, req.body.to);
     else if (action === "answer") out = await answerConnection(viewer, req.body.from, req.body.accept === true);
     else if (action === "requests") out = { requests: await incomingRequests(cleanEmail) };
+    else if (action === "community") out = await community(cleanEmail);
+    else if (action === "interest") out = await setInterest(cleanEmail, req.body.id, req.body.on === true);
     else out = { error: "Choix invalide." };
     res.setHeader("Cache-Control", "private, no-store");
     return res.status(out.error ? 400 : 200).json(out);
@@ -110,4 +116,55 @@ export default async function handler(req, res) {
 
   res.setHeader("Cache-Control", "private, no-store");
   return res.status(200).json({ cities: Object.values(byCity) });
+}
+
+// ── Fil « En direct de la promo » et « Ça m'intéresse » ─────────────────────────
+
+const shortName = s => {
+  const last = (s.last_name || "").trim();
+  return `${(s.first_name || "").trim()}${!last ? "" : s.show_full_name === true ? ` ${last}` : ` ${last[0].toUpperCase()}.`}`;
+};
+
+async function community(email) {
+  const enc = encodeURIComponent;
+  // Derniers inscrits eux-mêmes (pas les comptes importés ni le compte démo), visibles sur la carte
+  let r = await sbFetch(`students?select=email,first_name,last_name,show_full_name,city,country,trip_type,created_at&show_on_map=eq.true&is_seeded=eq.false&email=neq.${enc("demo@edu.em-lyon.com")}&order=created_at.desc&limit=8`);
+  if (!r.ok) r = await sbFetch(`students?select=email,first_name,last_name,city,country,created_at&is_seeded=eq.false&order=created_at.desc&limit=8`);
+  const recent = (Array.isArray(r.data) ? r.data : [])
+    .filter(s => s.city && s.created_at && (s.email || "").toLowerCase() !== email)
+    .slice(0, 6)
+    .map(s => ({ name: shortName(s), city: s.city, country: s.country, tripType: s.trip_type || "exchange", at: s.created_at }));
+
+  // « Ça m'intéresse » : total par idée et choix de l'étudiant (colonne interests, voir supabase/interests.sql)
+  const interests = { counts: {}, mine: [] };
+  const ri = await sbFetch("students?select=email,interests&interests=not.is.null");
+  if (ri.ok && Array.isArray(ri.data)) {
+    for (const s of ri.data) {
+      const list = String(s.interests || "").split(",").filter(Boolean);
+      for (const id of list) interests.counts[id] = (interests.counts[id] || 0) + 1;
+      if ((s.email || "").toLowerCase() === email) interests.mine = list;
+    }
+  }
+  return { recent, interests };
+}
+
+async function setInterest(email, id, on) {
+  if (!/^[a-z0-9-]{1,40}$/.test(id || "")) return { error: "Choix invalide." };
+  const enc = encodeURIComponent(email);
+  const cur = await sbFetch(`students?select=interests&email=eq.${enc}&limit=1`);
+  if (!cur.ok) return { error: "Bientôt disponible." };
+  const list = new Set(String(cur.data?.[0]?.interests || "").split(",").filter(Boolean));
+  on ? list.add(id) : list.delete(id);
+  const r = await sbFetch(`students?email=eq.${enc}`, { method: "PATCH", prefer: "return=minimal", body: JSON.stringify({ interests: [...list].join(",") || null }) });
+  return r.ok ? { ok: true } : { error: "Impossible d'enregistrer ton choix. Réessaie." };
+}
+
+// Compte démo : un fil fictif (aucun vrai nom pendant une démo)
+async function demoCommunity() {
+  const names = [["Léa", "M.", "Séoul", "exchange"], ["Hugo", "B.", "Dubaï", "internship"], ["Inès", "P.", "Milan", "exchange"], ["Tom", "R.", "Montréal", "exchange"], ["Sarah", "K.", "Shanghai", "freemover"]];
+  const now = Date.now();
+  return {
+    recent: names.map(([f, l, city, tripType], i) => ({ name: `${f} ${l}`, city, country: "", tripType, at: new Date(now - [2, 7, 26, 50, 80][i] * 3600e3).toISOString() })),
+    interests: { counts: { "bons-plans": 23 }, mine: [] },
+  };
 }
