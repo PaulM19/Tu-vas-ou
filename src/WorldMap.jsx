@@ -266,7 +266,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   const shown = cities.reduce((s, c) => s + c.n, 0);
   const mine = cities.find(isMine);
 
-  const card = { background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, boxShadow: T.shadow };
+  const card = { background: T.bgCard, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, boxShadow: T.shadow };
   const pill = active => ({
     padding: "6px 12px", fontSize: 13, borderRadius: 999, cursor: "pointer",
     border: `1px solid ${active ? T.navy || T.text : T.border}`,
@@ -324,7 +324,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
         </p>
 
         {token && me && onMapSettings && (
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 18px", margin: "0 0 20px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 18px", margin: "0 0 20px", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg }}>
             {me.showOnMap === false ? (
               <span style={{ fontSize: 14, color: T.muted }}>{tr("Tu n'apparais pas sur la carte. Tu peux changer ça dans ton espace.", "You don't appear on the map. You can change this in your space.")}</span>
             ) : (
@@ -481,7 +481,7 @@ export function MapPreview({ T, onOpen }) {
   const VB_Y = 20, VB_H = MAP_H - 60;
   return (
     <button onClick={onOpen} aria-label={tr("Voir la carte des départs", "See the departures map")}
-            style={{ width: "100%", padding: 0, textAlign: "left", cursor: "pointer", background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, overflow: "hidden", display: "block" }}>
+            style={{ width: "100%", padding: 0, textAlign: "left", cursor: "pointer", background: T.bgCard, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, overflow: "hidden", display: "block" }}>
       <span style={{ position: "relative", display: "block" }}>
       <svg viewBox={`0 ${VB_Y} ${MAP_W} ${VB_H}`} style={{ width: "100%", height: "auto", display: "block", background: OCEAN }} aria-hidden="true">
         <image href={EARTH_FLAT} x={0} y={0} width={MAP_W} height={MAP_H} preserveAspectRatio="none" />
@@ -559,7 +559,7 @@ export function Directory({ T, people, token, onLogin, sem = "all", title = true
   const h2 = { fontFamily: T.serif || "inherit", fontSize: 24, fontWeight: 600, color: T.text, margin: "0 0 6px" };
 
   if (!token) return (
-    <div style={{ marginTop: 32, padding: "20px 22px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg }}>
+    <div style={{ marginTop: 32, padding: "20px 22px", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg }}>
       <h2 style={h2}>{tr("Annuaire des étudiants", "Student directory")}</h2>
       <p style={{ margin: "0 0 14px", fontSize: 15, color: T.muted, lineHeight: 1.6 }}>{tr("Inscris-toi pour voir qui part où et contacter les autres étudiants sur WhatsApp.", "Sign up to see who's going where and message other students on WhatsApp.")}</p>
       {onLogin && <button onClick={onLogin} style={{ padding: "11px 18px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Voir l'annuaire", "See the directory")}</button>}

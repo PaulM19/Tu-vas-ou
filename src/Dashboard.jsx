@@ -253,7 +253,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
           <div className="tpo-space">
               {/* ── MES MATCHS : l'essentiel, tout de suite ── */}
               <section id="sec-apercu" style={{ minWidth: 0 }}>
-                <h1 style={{ fontFamily: T.serif, fontSize: "clamp(30px, 4.5vw, 40px)", fontWeight: 600, color: T.text, margin: "0 0 16px", letterSpacing: "-0.6px", lineHeight: 1.15 }}>
+                <h1 style={{ fontFamily: T.serif, fontSize: "clamp(34px, 5vw, 48px)", fontWeight: 700, color: T.text, margin: "0 0 18px", letterSpacing: "-0.035em", lineHeight: 1.08 }}>
                   {tr("Bonjour", "Hi")} {me.firstName}
                 </h1>
 
@@ -358,7 +358,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
 
               {/* ── PROFIL : une carte compacte à droite ── */}
               <div className="tpo-space-col">
-              <aside id="sec-profil" style={{ scrollMarginTop: 100, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 20 }}>
+              <aside id="sec-profil" style={{ scrollMarginTop: 100, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, padding: 20 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 12 }}>
                   <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: T.text }}>{tr("Mon profil", "My profile")}</h2>
                   {!editing && <button onClick={() => { setEditing(true); setSaved(false); }} style={textBtn}>{tr("Modifier", "Edit")}</button>}
@@ -446,7 +446,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
               </aside>
 
               {/* ── EN DIRECT DE LA PROMO ── */}
-              <div style={{ marginTop: 20, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 20 }}>
+              <div style={{ marginTop: 20, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, padding: 20 }}>
                 <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 600, color: T.text }}>{tr("En direct de la promo", "Live from your class")}</h2>
                 <p style={{ margin: "0 0 10px", fontSize: 13, color: T.muted }}>{tr("Les derniers inscrits", "Latest sign-ups")}</p>
                 {community === null ? (
@@ -465,7 +465,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
               </div>
 
               {/* ── BIENTÔT SUR LE SITE ── */}
-              <div style={{ marginTop: 20, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, padding: 20 }}>
+              <div style={{ marginTop: 20, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, padding: 20 }}>
                 <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 600, color: T.text }}>{tr("Bientôt sur le site", "Coming soon")}</h2>
                 <p style={{ margin: "0 0 12px", fontSize: 13, color: T.muted }}>{tr("Dis-nous ce qui t'intéresse, on le construit en priorité", "Tell us what you want, we'll build it first")}</p>
                 {UPCOMING.map(u => {

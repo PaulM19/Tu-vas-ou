@@ -245,7 +245,7 @@ const T = {
     accent: "#0071e3", accentHover: "#0077ed", accentFg: "#ffffff", accentSoft: "#e8f2fd",
     navy: "#1d1d1f", navySoft: "#f5f5f7", gold: "rgba(255,255,255,0.86)",
     green: "#1d8a3a", greenBg: "#eef8f0",
-    red: "#e30000", radius: "12px", radiusLg: "18px",
+    red: "#e30000", radius: "14px", radiusLg: "22px",
     shadow: "none",
     shadowMd: "0 4px 24px rgba(0,0,0,0.08)",
     serif: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif",
@@ -256,7 +256,8 @@ const T = {
 const btnPrimary = (enabled = true) => ({
     padding: "13px 22px", background: enabled ? T.accent : T.bgHover, color: enabled ? T.accentFg : T.faint,
     border: "none", borderRadius: 980, fontSize: 17, fontWeight: 400, letterSpacing: "-0.01em", width: "100%",
-    cursor: enabled ? "pointer" : "not-allowed", transition: "background 0.15s",
+    cursor: enabled ? "pointer" : "not-allowed",
+    boxShadow: enabled ? "0 6px 18px rgba(0,113,227,0.28)" : "none",
 });
 const btnSecondary = { padding: "12px 22px", background: "transparent", color: T.accent, border: `1px solid ${T.accent}`, borderRadius: 980, fontSize: 17, fontWeight: 400, letterSpacing: "-0.01em", cursor: "pointer", width: "100%" };
 const btnGhost = { padding: "10px", background: "transparent", color: T.accent, border: "none", borderRadius: T.radius, fontSize: 15, cursor: "pointer", width: "100%" };
@@ -445,7 +446,7 @@ function DestSearch({ value, onChange, onSelect }) {
                             onFocus={() => results.length > 0 && value.length >= 2 && setOpen(true)}
                             autoComplete="off" style={inputStyle} />
             {open && (
-                    <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, zIndex: 9999, overflow: "hidden", boxShadow: T.shadowMd }}>
+                    <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: T.bgCard, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, zIndex: 9999, overflow: "hidden", boxShadow: T.shadowMd }}>
                       {results.map((d, i) => (
                                   <div key={i} onMouseDown={() => { onSelect(d); setOpen(false); }} onMouseEnter={() => setHi(i)}
                                                   style={{ padding: "11px 14px", background: i === hi ? T.bgHover : "transparent", cursor: "pointer", borderBottom: i < results.length - 1 ? `1px solid ${T.border}` : "none" }}>
@@ -918,7 +919,7 @@ export default function App() {
         // Accueil personnel : destination, matchs, préparation, globe centré sur sa ville
         const prog = departProgress(registered);
         const firstNames = matches.slice(0, 3).map(m => m.firstName).join(", ");
-        const tile = { display: "block", width: "100%", textAlign: "left", padding: "18px 20px", background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, cursor: "pointer" };
+        const tile = { display: "block", width: "100%", textAlign: "left", padding: "18px 20px", background: T.bgCard, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, cursor: "pointer" };
         return (
           <Page go={go} registered={registered} width={1080} center>
             <div className="tpo-hero">
@@ -956,10 +957,14 @@ export default function App() {
           <Page go={go} registered={registered} width={1080} center>
             <div className="tpo-hero">
               <div>
-                <h1 style={{ fontFamily: T.serif, fontSize: "clamp(36px, 5.5vw, 52px)", fontWeight: 600, color: T.text, margin: "0 0 20px", lineHeight: 1.1, letterSpacing: "-0.8px" }}>
+                {/* Petit badge « en direct » au-dessus du titre */}
+                <p style={{ margin: "0 0 18px", fontSize: 15, fontWeight: 600, color: T.accent }}>
+                  {tr("emlyon · Promo 2026–2027", "emlyon · Class of 2026–2027")}
+                </p>
+                <h1 style={{ fontFamily: T.serif, fontSize: "clamp(42px, 6.4vw, 68px)", fontWeight: 700, color: T.text, margin: "0 0 20px", lineHeight: 1.04, letterSpacing: "-0.035em" }}>
                   {tr("Tu pars où en échange\u00a0?", "Where are you going abroad?")}
                 </h1>
-                <p style={{ fontSize: 18, color: T.muted, margin: "0 0 28px", lineHeight: 1.6, maxWidth: 440 }}>
+                <p style={{ fontSize: "clamp(18px, 2vw, 21px)", color: T.muted, margin: "0 0 28px", lineHeight: 1.5, maxWidth: 460, letterSpacing: "-0.01em" }}>
                   {tr("Trouve les étudiants emlyon qui partent au même endroit que toi.", "Find the emlyon students going to the same place as you.")}
                 </p>
 
@@ -971,7 +976,11 @@ export default function App() {
                     tr("Contacte tes matchs sur WhatsApp", "Message your matches on WhatsApp"),
                   ].map((title, i) => (
                     <li key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                      <span aria-hidden="true" style={{ flexShrink: 0, width: 28, height: 28, borderRadius: "50%", background: T.navySoft, color: T.navy, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 600 }}>{i + 1}</span>
+                      <span aria-hidden="true" style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 11, background: T.accentSoft, color: T.accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                          <path d={["M4 6h16v12H4zM4 7l8 6 8-6", "M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10zM12 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"][i]} />
+                        </svg>
+                      </span>
                       <span style={{ fontSize: 16, fontWeight: 500, color: T.text }}>{title}</span>
                     </li>
                   ))}
@@ -1000,11 +1009,25 @@ export default function App() {
                     <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: T.muted, marginTop: 2 }}>{tr("Je suis déjà inscrit", "I've already signed up")}</span>
                   </button>
                 </div>
-                <p style={{ fontSize: 14, color: T.muted, margin: "24px 0 0" }}>
-                  {stats && typeof stats.total === "number" ? tr(`${stats.total} étudiants inscrits · ${stats.countries} pays`, `${stats.total} students signed up · ${stats.countries} countries`) : " "}
-                </p>
+                {/* Les chiffres en tuiles */}
+                {stats && typeof stats.total === "number" && (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, maxWidth: 460, marginTop: 28 }}>
+                    {[
+                      [stats.total, tr("inscrits", "students")],
+                      [stats.countries, tr("pays", "countries")],
+                      [mapCities ? mapCities.length : "–", tr("villes", "cities")],
+                    ].map(([v, l]) => (
+                      <div key={l} style={{ padding: "14px 14px 12px", borderRadius: 16, background: T.bgSoft }}>
+                        <span style={{ display: "block", fontSize: 26, fontWeight: 700, letterSpacing: "-0.03em", color: T.text, lineHeight: 1.1 }}>{v}</span>
+                        <span style={{ display: "block", fontSize: 13, color: T.muted, marginTop: 2 }}>{l}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              <HomeGlobe T={T} cities={mapCities} focus={pick?.dest || null} onPick={c => pickHome({ city: c.city, country: c.country })} onOpenMap={() => go("map")} />
+              <div>
+                <HomeGlobe T={T} cities={mapCities} focus={pick?.dest || null} onPick={c => pickHome({ city: c.city, country: c.country })} onOpenMap={() => go("map")} />
+              </div>
             </div>
           </Page>
         );

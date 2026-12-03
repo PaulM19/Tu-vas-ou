@@ -8,8 +8,13 @@ input:focus{outline:none;border-color:#0071e3!important;box-shadow:0 0 0 4px rgb
 button:focus-visible,a:focus-visible{outline:2px solid #0071e3;outline-offset:2px}
 button:disabled{cursor:not-allowed}
 ::selection{background:rgba(0,113,227,0.18)}
-@keyframes tpo-fade{from{opacity:0}to{opacity:1}}
-.tpo-fade{animation:tpo-fade .25s ease both}
+/* Apparition douce (léger glissement vers le haut) */
+@keyframes tpo-fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tpo-fade{animation:tpo-fade .45s cubic-bezier(.2,.7,.2,1) both}
+/* Boutons : réaction au clic */
+button{transition:transform .15s ease,background-color .2s ease,box-shadow .2s ease,opacity .2s ease}
+button:active:not(:disabled){transform:scale(.97)}
+
 
 /* Accueil : une colonne sur mobile, deux sur ordinateur */
 .tpo-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:48px;align-items:center}
