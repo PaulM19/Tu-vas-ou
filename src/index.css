@@ -1,13 +1,13 @@
-/* Charte inspirée d'emlyon : rouge #E2001A, bleu marine #001931, or #D4A94E, Poppins + Noto Serif */
+/* Style épuré inspiré d'Apple : blanc, gris #f5f5f7, texte #1d1d1f, bleu #0071e3, police du système */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Poppins',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#fff;color:#001931;min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.5}
+body{font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;background:#fff;color:#1d1d1f;min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.47;font-size:17px;letter-spacing:-0.01em}
 #root{min-height:100vh}
 input,button,select,textarea{font-family:inherit}
-input::placeholder{color:#9aa1ab}
-input:focus{outline:none;border-color:#001931!important;box-shadow:0 0 0 3px rgba(0,25,49,0.08)}
-button:focus-visible,a:focus-visible{outline:2px solid #001931;outline-offset:2px}
+input::placeholder{color:#86868b}
+input:focus{outline:none;border-color:#0071e3!important;box-shadow:0 0 0 4px rgba(0,113,227,0.18)}
+button:focus-visible,a:focus-visible{outline:2px solid #0071e3;outline-offset:2px}
 button:disabled{cursor:not-allowed}
-::selection{background:rgba(226,0,26,0.12)}
+::selection{background:rgba(0,113,227,0.18)}
 @keyframes tpo-fade{from{opacity:0}to{opacity:1}}
 .tpo-fade{animation:tpo-fade .25s ease both}
 
@@ -17,7 +17,7 @@ button:disabled{cursor:not-allowed}
 
 /* Mon espace : menu en haut sur mobile, colonne à gauche sur ordinateur */
 .tpo-dash{display:grid;grid-template-columns:1fr;gap:32px}
-.tpo-dash-nav{position:sticky;top:64px;z-index:20;display:flex;gap:4px;overflow-x:auto;margin:-24px -20px 0;padding:10px 20px;background:#fff;border-bottom:1px solid #e7e5e1;scrollbar-width:none}
+.tpo-dash-nav{position:sticky;top:64px;z-index:20;display:flex;gap:4px;overflow-x:auto;margin:-24px -20px 0;padding:10px 20px;background:#fff;border-bottom:1px solid #e8e8ed;scrollbar-width:none}
 .tpo-dash-nav::-webkit-scrollbar{display:none}
 @media(min-width:900px){.tpo-dash{grid-template-columns:180px minmax(0,1fr);gap:64px;align-items:start}.tpo-dash-nav{top:120px;flex-direction:column;margin:0;padding:0;border:none;overflow:visible}}
 
@@ -32,7 +32,7 @@ button:disabled{cursor:not-allowed}
 /* Barre d'onglets en bas (téléphone) : remplace les liens de l'en-tête */
 .tpo-bottomnav{display:none}
 @media(max-width:767px){
-  .tpo-bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,0.97);border-top:1px solid #e7e5e1;padding-bottom:env(safe-area-inset-bottom,0px);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .tpo-bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,0.97);border-top:1px solid #e8e8ed;padding-bottom:env(safe-area-inset-bottom,0px);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   .tpo-nav{display:none!important}
   body{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
 }

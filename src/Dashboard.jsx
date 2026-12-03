@@ -95,11 +95,11 @@ export function DestinationBanner({ T, me, trip: tripData = null, stats = null, 
                  display: "flex", flexDirection: "column",
                  backgroundColor: T.navy,
                  // Photo de la ville sous un voile bleu marine, plus dense à gauche pour garder le texte lisible
-                 backgroundImage: photo ? `linear-gradient(90deg, rgba(0,25,49,0.90) 0%, rgba(0,25,49,0.62) 50%, rgba(0,25,49,0.22) 100%), linear-gradient(0deg, rgba(0,25,49,0.55) 0%, rgba(0,25,49,0) 45%), url("${photo.src}")` : "linear-gradient(135deg, #001931 0%, #12355b 100%)",
+                 backgroundImage: photo ? `linear-gradient(90deg, rgba(0,0,0,0.90) 0%, rgba(0,0,0,0.62) 50%, rgba(0,0,0,0.22) 100%), linear-gradient(0deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 45%), url("${photo.src}")` : "linear-gradient(135deg, #1d1d1f 0%, #3a3a3c 100%)",
                  backgroundSize: "cover", backgroundPosition: "center",
                }}>
             <p style={{ margin: "0 0 10px", fontSize: 13, letterSpacing: "0.4px", textTransform: "uppercase", color: "rgba(255,255,255,0.7)" }}>{trip === "internship" ? tr("Ton stage", "Your internship") : trip === "freemover" ? tr("Ta destination · Freemover", "Your destination · Freemover") : tr("Ta destination", "Your destination")}{badge && <span style={{ color: T.gold }}> · {badge}</span>}</p>
-            <p style={{ margin: "0 0 6px", fontFamily: T.serif, fontWeight: 600, fontSize: compact ? 28 : "clamp(34px, 6vw, 48px)", lineHeight: 1.1, textShadow: "0 1px 12px rgba(0,25,49,0.4)" }}>{cityName(dest.city)}</p>
+            <p style={{ margin: "0 0 6px", fontFamily: T.serif, fontWeight: 600, fontSize: compact ? 28 : "clamp(34px, 6vw, 48px)", lineHeight: 1.1, textShadow: "0 1px 12px rgba(0,0,0,0.4)" }}>{cityName(dest.city)}</p>
             <p style={{ margin: "0 0 20px", fontSize: 15, color: "rgba(255,255,255,0.85)" }}>{dest.school}, {countryName(dest.country)}</p>
             <p style={{ margin: 0, fontSize: 14, color: T.gold }}>{departure(t.semester, trip, t.academicYear || me.academicYear || 2026)}</p>
             {stats && stats.length > 0 && (
@@ -246,7 +246,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
 
     const h2 = { fontFamily: T.serif, fontSize: 24, fontWeight: 600, color: T.text, margin: "0 0 6px", letterSpacing: "-0.3px" };
     const lead = { fontSize: 15, color: T.muted, margin: "0 0 20px", lineHeight: 1.6 };
-    const textBtn = { background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 };
+    const textBtn = { background: "none", border: "none", padding: 0, fontSize: 14, color: T.accent, cursor: "pointer" };
     const section = { scrollMarginTop: 120, paddingBottom: 56, marginBottom: 56, borderBottom: `1px solid ${T.border}` };
 
     return (
@@ -267,7 +267,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                     </p>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       <button onClick={() => answerAlumni(true)} disabled={mapBusy} style={{ padding: "9px 16px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Oui, je reste ancien", "Yes, keep me as alumni")}</button>
-                      <button onClick={() => answerAlumni(false)} style={{ padding: "9px 16px", background: "transparent", color: T.muted, border: "none", fontSize: 14, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Non merci", "No thanks")}</button>
+                      <button onClick={() => answerAlumni(false)} style={{ padding: "9px 16px", background: "transparent", color: T.muted, border: "none", fontSize: 14, cursor: "pointer" }}>{tr("Non merci", "No thanks")}</button>
                     </div>
                   </div>
                 )}
@@ -279,7 +279,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                       const on = t.key === cur.key;
                       return (
                         <button key={t.key} role="tab" aria-selected={on} onClick={() => setTripKey(t.key)}
-                                style={{ padding: "8px 16px", border: "none", borderRadius: 99, cursor: "pointer", fontSize: 14, fontWeight: on ? 500 : 400, background: on ? T.bgCard : "transparent", color: on ? T.text : T.muted, boxShadow: on ? "0 1px 3px rgba(0,25,49,0.12)" : "none", whiteSpace: "nowrap" }}>
+                                style={{ padding: "8px 16px", border: "none", borderRadius: 99, cursor: "pointer", fontSize: 14, fontWeight: on ? 500 : 400, background: on ? T.bgCard : "transparent", color: on ? T.text : T.muted, boxShadow: on ? "0 1px 3px rgba(0,0,0,0.12)" : "none", whiteSpace: "nowrap" }}>
                           {TRIP[t.tripType] || TRIP.exchange} · {cityName(t.destination.city)}
                         </button>
                       );
@@ -311,7 +311,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                         </div>
                         <LinkedinButton url={r.linkedin} size={34} />
                         <button onClick={() => answer(r, true)} style={{ padding: "8px 14px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Accepter", "Accept")}</button>
-                        <button onClick={() => answer(r, false)} style={{ padding: "8px 10px", background: "none", color: T.muted, border: "none", fontSize: 14, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Refuser", "Decline")}</button>
+                        <button onClick={() => answer(r, false)} style={{ padding: "8px 10px", background: "none", color: T.muted, border: "none", fontSize: 14, cursor: "pointer" }}>{tr("Refuser", "Decline")}</button>
                       </div>
                     ))}
                     <p style={{ margin: "8px 0 0", fontSize: 13, color: T.faint }}>{tr("Si tu acceptes, vous verrez le WhatsApp l'un de l'autre.", "If you accept, you'll see each other's WhatsApp.")}</p>

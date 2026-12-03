@@ -237,38 +237,40 @@ const PAST_YEARS = Array.from({ length: 8 }, (_, i) => CURRENT_YEAR - 1 - i);
 const SEMESTER_LABELS = { fall: "Fall", spring: "Spring", get double() { return tr("Double diplôme", "Double degree"); } };
 
 // Charte graphique inspirée d'emlyon business school : sobre, beaucoup d'espace, peu d'effets
+// Style épuré inspiré d'Apple : blanc, gris très clair, texte presque noir, bleu pour les actions, police du système
 const T = {
-    bg: "#ffffff", bgCard: "#ffffff", bgHover: "#f5f4f2", bgSoft: "#f8f7f5",
-    border: "#e7e5e1", borderStrong: "#cfccc6",
-    text: "#001931", muted: "#5d6673", faint: "#9aa1ab",
-    accent: "#E2001A", accentHover: "#c00016", accentFg: "#ffffff", accentSoft: "#fdf0f1",
-    navy: "#001931", navySoft: "#eef1f4", gold: "#D4A94E",
-    green: "#15803d", greenBg: "#f1f8f3",
-    red: "#c00016", radius: "8px", radiusLg: "12px",
+    bg: "#ffffff", bgCard: "#ffffff", bgHover: "#f5f5f7", bgSoft: "#f5f5f7",
+    border: "#e8e8ed", borderStrong: "#d2d2d7",
+    text: "#1d1d1f", muted: "#6e6e73", faint: "#86868b",
+    accent: "#0071e3", accentHover: "#0077ed", accentFg: "#ffffff", accentSoft: "#e8f2fd",
+    navy: "#1d1d1f", navySoft: "#f5f5f7", gold: "rgba(255,255,255,0.86)",
+    green: "#1d8a3a", greenBg: "#eef8f0",
+    red: "#e30000", radius: "12px", radiusLg: "18px",
     shadow: "none",
-    shadowMd: "0 8px 24px rgba(0,25,49,0.08)",
-    serif: "'Noto Serif', Georgia, serif",
+    shadowMd: "0 4px 24px rgba(0,0,0,0.08)",
+    serif: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif",
 };
 
 // Boutons et titres réutilisés partout
+// Boutons en pilule, comme Apple : bleu plein pour l'action principale, contour bleu pour la secondaire
 const btnPrimary = (enabled = true) => ({
-    padding: "14px", background: enabled ? T.accent : T.bgHover, color: enabled ? T.accentFg : T.faint,
-    border: "none", borderRadius: T.radius, fontSize: 15, fontWeight: 500, width: "100%",
+    padding: "13px 22px", background: enabled ? T.accent : T.bgHover, color: enabled ? T.accentFg : T.faint,
+    border: "none", borderRadius: 980, fontSize: 17, fontWeight: 400, letterSpacing: "-0.01em", width: "100%",
     cursor: enabled ? "pointer" : "not-allowed", transition: "background 0.15s",
 });
-const btnSecondary = { padding: "13px", background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 15, fontWeight: 500, cursor: "pointer", width: "100%" };
-const btnGhost = { padding: "10px", background: "transparent", color: T.muted, border: "none", borderRadius: T.radius, fontSize: 14, cursor: "pointer", width: "100%", textDecoration: "underline", textUnderlineOffset: 3 };
+const btnSecondary = { padding: "12px 22px", background: "transparent", color: T.accent, border: `1px solid ${T.accent}`, borderRadius: 980, fontSize: 17, fontWeight: 400, letterSpacing: "-0.01em", cursor: "pointer", width: "100%" };
+const btnGhost = { padding: "10px", background: "transparent", color: T.accent, border: "none", borderRadius: T.radius, fontSize: 15, cursor: "pointer", width: "100%" };
 const pillBack = { display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", padding: "4px 0", fontSize: 14, color: T.muted, cursor: "pointer" };
 const eyebrow = { fontSize: 14, fontWeight: 400, color: T.muted, margin: "0 0 8px" };
-const h2Style = { fontFamily: "'Noto Serif', Georgia, serif", fontSize: 30, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.4px", lineHeight: 1.2 };
+const h2Style = { fontFamily: T.serif, fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.022em", lineHeight: 1.12 };
 
 // Choix de la langue (en haut à droite)
 function LangSwitch() {
     const lang = getLang();
-    const opt = l => ({ padding: "4px 8px", border: "none", borderRadius: 6, cursor: "pointer", fontSize: 12, fontWeight: 600, letterSpacing: "0.3px",
-                        background: lang === l ? T.navy : "transparent", color: lang === l ? "#fff" : T.muted });
+    const opt = l => ({ padding: "3px 7px", border: "none", borderRadius: 980, cursor: "pointer", fontSize: 12, fontWeight: lang === l ? 600 : 400,
+                        background: lang === l ? T.bgHover : "transparent", color: lang === l ? T.text : T.faint });
     return (
-          <div role="group" aria-label={tr("Langue", "Language")} style={{ display: "inline-flex", gap: 2, padding: 2, border: `1px solid ${T.border}`, borderRadius: 8 }}>
+          <div role="group" aria-label={tr("Langue", "Language")} style={{ display: "inline-flex", gap: 2 }}>
             <button onClick={() => setLang("fr")} aria-pressed={lang === "fr"} style={opt("fr")}>FR</button>
             <button onClick={() => setLang("en")} aria-pressed={lang === "en"} style={opt("en")}>EN</button>
           </div>
@@ -278,19 +280,18 @@ function LangSwitch() {
 // En-tête commun
 function Header({ go, registered }) {
     return (
-          <header style={{ position: "sticky", top: 0, zIndex: 50, background: "#ffffff", borderBottom: `1px solid ${T.border}` }}>
-            <div style={{ maxWidth: 1080, margin: "0 auto", padding: "0 clamp(16px, 4vw, 20px)", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <header style={{ position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.8)", backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)", borderBottom: "1px solid rgba(0,0,0,0.08)" }}>
+            <div style={{ maxWidth: 1024, margin: "0 auto", padding: "0 clamp(16px, 4vw, 22px)", height: 52, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
               <button onClick={() => go("welcome")} aria-label={tr("Accueil", "Home")} style={{ display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-                <span style={{ width: 4, height: 22, background: T.accent, borderRadius: 2 }} />
-                <span style={{ fontFamily: T.serif, fontSize: "clamp(16px, 4.6vw, 19px)", fontWeight: 600, color: T.text, whiteSpace: "nowrap" }}>Tu pars où ?</span>
+                <span style={{ fontFamily: T.serif, fontSize: "clamp(16px, 4.6vw, 18px)", fontWeight: 600, letterSpacing: "-0.02em", color: T.text, whiteSpace: "nowrap" }}>Tu pars où ?</span>
               </button>
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <LangSwitch />
               <nav className="tpo-nav" style={{ display: "flex", alignItems: "center" }}>
-                <button className="tpo-hide-xs" onClick={() => go("map")} style={{ background: "none", border: "none", color: T.text, fontSize: 14, cursor: "pointer", padding: 0 }}>{tr("Carte", "Map")}</button>
-                <button className="tpo-hide-xs" onClick={() => go("directory")} style={{ background: "none", border: "none", color: T.text, fontSize: 14, cursor: "pointer", padding: 0 }}>{tr("Annuaire", "Directory")}</button>
-                {!registered && <button onClick={() => go("lookup")} style={{ background: "none", border: "none", color: T.text, fontSize: 14, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>{tr("Connexion", "Log in")}</button>}
-                <button onClick={() => go(registered ? "matches" : "register")} style={{ background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, padding: "9px clamp(10px, 3vw, 16px)", fontSize: 14, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <button className="tpo-hide-xs" onClick={() => go("map")} style={{ background: "none", border: "none", color: "rgba(0,0,0,0.8)", fontSize: 13, cursor: "pointer", padding: 0 }}>{tr("Carte", "Map")}</button>
+                <button className="tpo-hide-xs" onClick={() => go("directory")} style={{ background: "none", border: "none", color: "rgba(0,0,0,0.8)", fontSize: 13, cursor: "pointer", padding: 0 }}>{tr("Annuaire", "Directory")}</button>
+                {!registered && <button onClick={() => go("lookup")} style={{ background: "none", border: "none", color: "rgba(0,0,0,0.8)", fontSize: 13, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>{tr("Connexion", "Log in")}</button>}
+                <button onClick={() => go(registered ? "matches" : "register")} style={{ background: T.accent, color: "#fff", border: "none", borderRadius: 980, padding: "6px clamp(10px, 3vw, 14px)", fontSize: 13, fontWeight: 400, cursor: "pointer", whiteSpace: "nowrap" }}>
                   {registered ? tr("Mon espace", "My space") : tr("S'inscrire", "Sign up")}
                 </button>
               </nav>
@@ -302,11 +303,11 @@ function Header({ go, registered }) {
 
 // Pied de page commun
 function Footer({ go }) {
-    const link = { background: "none", border: "none", padding: 0, color: T.muted, fontSize: 13, cursor: "pointer" };
+    const link = { background: "none", border: "none", padding: 0, color: T.muted, fontSize: 12, cursor: "pointer" };
     return (
-          <footer style={{ marginTop: "auto", borderTop: `1px solid ${T.border}` }}>
-            <div style={{ maxWidth: 1080, margin: "0 auto", padding: "24px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <p style={{ fontSize: 13, color: T.faint }}>{tr("Projet étudiant, non affilié à emlyon business school", "Student project, not affiliated with emlyon business school")}</p>
+          <footer style={{ marginTop: "auto", background: T.bgSoft }}>
+            <div style={{ maxWidth: 1024, margin: "0 auto", padding: "20px 22px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, borderTop: `1px solid ${T.borderStrong}` }}>
+              <p style={{ fontSize: 12, color: T.faint }}>{tr("Projet étudiant, non affilié à emlyon business school", "Student project, not affiliated with emlyon business school")}</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
                 <button style={link} onClick={() => go("map")}>{tr("Carte", "Map")}</button>
                 <button style={link} onClick={() => go("matches")}>{tr("Mon espace", "My space")}</button>
@@ -322,7 +323,7 @@ function Page({ go, registered, width = 440, center = false, children }) {
     return (
           <div style={{ minHeight: "100vh", background: T.bg, display: "flex", flexDirection: "column" }}>
             <Header go={go} registered={registered} />
-            <main style={{ flex: 1, display: "flex", alignItems: center ? "center" : "flex-start", justifyContent: "center", padding: "56px 20px 88px" }}>
+            <main style={{ flex: 1, display: "flex", alignItems: center ? "center" : "flex-start", justifyContent: "center", padding: "clamp(40px, 7vw, 80px) 22px clamp(64px, 9vw, 112px)" }}>
               <div className="tpo-fade" style={{ width: "100%", maxWidth: width }}>{children}</div>
             </main>
             <Footer go={go} />
@@ -629,7 +630,7 @@ function SecondTripForm({ trip, defaultType = "internship", onSave, onCancel, on
               <button onClick={onCancel} disabled={saving} style={{ ...btnSecondary, width: "auto", padding: "12px 24px" }}>{tr("Annuler", "Cancel")}</button>
               {trip && onRemove && (
                 <button onClick={async () => { setSaving(true); try { await onRemove(); } catch (e) { setErr(e.message); setSaving(false); } }} disabled={saving}
-                        style={{ background: "none", border: "none", padding: 0, marginLeft: "auto", fontSize: 14, color: T.muted, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Supprimer ce départ", "Remove this trip")}</button>
+                        style={{ background: "none", border: "none", padding: 0, marginLeft: "auto", fontSize: 14, color: T.muted, cursor: "pointer" }}>{tr("Supprimer ce départ", "Remove this trip")}</button>
               )}
             </div>
           </div>
@@ -994,7 +995,7 @@ export default function App() {
                     <span style={{ display: "block", fontSize: 13, fontWeight: 400, opacity: 0.85, marginTop: 2 }}>{tr("C'est ma première visite", "It's my first visit")}</span>
                   </button>
                   <button onClick={() => go("lookup")}
-                          style={{ ...btnSecondary, padding: "13px 18px", textAlign: "left", borderColor: T.navy }}>
+                          style={{ ...btnSecondary, padding: "13px 18px", textAlign: "left", borderColor: T.accent }}>
                     <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je me connecte", "Log in")}</span>
                     <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: T.muted, marginTop: 2 }}>{tr("Je suis déjà inscrit", "I've already signed up")}</span>
                   </button>
@@ -1045,7 +1046,7 @@ export default function App() {
                   <span style={{ fontSize: 13, color: T.muted, lineHeight: 1.6 }}>
                     {tr("J'accepte que mes matchs voient mon WhatsApp, que mon prénom apparaisse sur la carte et dans l'annuaire, et de recevoir des bons plans pour ma ville.",
                         "I agree that my matches see my WhatsApp, that my first name appears on the map and in the directory, and to receive tips for my city.")}{" "}
-                    <span onClick={e => { e.preventDefault(); go("privacy"); }} style={{ color: T.text, textDecoration: "underline", cursor: "pointer" }}>{tr("En savoir plus", "Learn more")}</span>
+                    <span onClick={e => { e.preventDefault(); go("privacy"); }} style={{ color: T.text, cursor: "pointer" }}>{tr("En savoir plus", "Learn more")}</span>
                   </span>
                 </label>
                 <button onClick={(e) => { e.preventDefault(); setError(""); if (!form.firstName.trim() || !form.lastName.trim()) { setError(tr("Entre ton prénom et ton nom.", "Enter your first and last name.")); return; } if (!form.email.endsWith(DOMAIN)) { setError(tr("Utilise ton adresse @edu.em-lyon.com", "Use your @edu.em-lyon.com address")); return; } if (!form.consent) { setError(tr("Tu dois accepter les conditions pour continuer.", "You need to accept the terms to continue.")); return; } setError(""); sendVerifCode(); }}
@@ -1190,7 +1191,7 @@ export default function App() {
               </>)}
               <p style={{ margin: "24px 0 0", fontSize: 14, color: T.muted, textAlign: "center" }}>
                 {tr("Pas encore inscrit ?", "Not signed up yet?")}{" "}
-                <button onClick={() => go("register")} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("S'inscrire", "Sign up")}</button>
+                <button onClick={() => go("register")} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.accent, cursor: "pointer" }}>{tr("S'inscrire", "Sign up")}</button>
               </p>
             </div>
           </Page>

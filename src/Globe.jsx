@@ -9,7 +9,7 @@ import land110 from "world-atlas/land-110m.json"; // contours des terres, Natura
 // cities : [{ city, country, n, lng, lat }] · se fait tourner au doigt / à la souris, zoom molette / pincement.
 const LAND = feature(land110, land110.objects.land);
 
-const RED = "#E2001A";
+const RED = "#0071e3";
 const DEG = 180 / Math.PI;
 
 // Charge l'image de la Terre une seule fois et garde ses pixels
@@ -31,7 +31,7 @@ function loadTexture() {
   }
   return texturePromise;
 }
-const MINE = "#001931";
+const MINE = "#1d1d1f";
 
 // zoomable : molette / pincement pour zoomer (désactivé sur l'accueil pour ne pas bloquer le défilement)
 // touchAction : "none" en plein écran ; "pan-y" sur l'accueil (glisser vertical = défiler la page)
@@ -178,7 +178,7 @@ export default function Globe({ cities, isMine, selected, onSelect, zoomable = t
         ctx.fillStyle = me ? MINE : RED; ctx.globalAlpha = me || active ? 0.95 : 0.75; ctx.fill(); ctx.globalAlpha = 1;
         ctx.lineWidth = active ? 2.5 : 1.5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
         if (r >= 10) {
-          ctx.fillStyle = "#fff"; ctx.font = `600 ${Math.round(r * 0.9)}px Poppins, sans-serif`;
+          ctx.fillStyle = "#fff"; ctx.font = `600 ${Math.round(r * 0.9)}px -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif`;
           ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(c.n), x, y + 0.5);
         }
         s.hits.push({ c, x, y, r: Math.max(r, 12) });

@@ -59,9 +59,9 @@ export function cityPos(c) {
   return null;
 }
 
-const RED = "#E2001A"; // rouge emlyon
-const MINE = "#001931"; // bleu marine emlyon : couleur de "ta destination"
-const OCEAN = "#0b1f33"; // fond autour de l'image satellite
+const RED = "#0071e3"; // bleu des actions (style Apple)
+const MINE = "#1d1d1f"; // bleu marine emlyon : couleur de "ta destination"
+const OCEAN = "#0a0a0a"; // fond autour de l'image satellite
 // Image satellite NASA (domaine public) reprojetée dans la même projection que la carte (repère 1000 x 438)
 const EARTH_FLAT = "/earth-flat.jpg";
 
@@ -287,7 +287,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                   {!token ? (
                     <p style={{ margin: 0, fontSize: 14, color: T.muted }}>
                       {onLogin
-                        ? <><button onClick={onLogin} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Connecte-toi", "Log in")}</button> {tr("pour voir qui part dans cette ville.", "to see who's going to this city.")}</>
+                        ? <><button onClick={onLogin} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.accent, cursor: "pointer" }}>{tr("Connecte-toi", "Log in")}</button> {tr("pour voir qui part dans cette ville.", "to see who's going to this city.")}</>
                         : tr("Connecte-toi pour voir qui part dans cette ville.", "Log in to see who's going to this city.")}
                     </p>
                   ) : people === null ? (
@@ -320,7 +320,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
 
         <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>{tr("Où part la promo ?", "Where is the class going?")}</h1>
         <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px", lineHeight: 1.6 }}>
-          {token ? tr("Clique sur une ville pour voir qui y part.", "Click a city to see who's going there.") : tr("Chaque point rouge est une ville d'échange. Plus il est gros, plus il y a d'étudiants.", "Each red dot is a destination city. The bigger it is, the more students there are.")}
+          {token ? tr("Clique sur une ville pour voir qui y part.", "Click a city to see who's going there.") : tr("Chaque point bleu est une ville d'échange. Plus il est gros, plus il y a d'étudiants.", "Each blue dot is a destination city. The bigger it is, the more students there are.")}
         </p>
 
         {token && me && onMapSettings && (
@@ -358,7 +358,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                 ))}
               </div>
             </div>
-            <div style={{ position: "relative", flex: 1, minHeight: 0, background: "radial-gradient(ellipse at 50% 45%, #0b2a4a 0%, #001931 55%, #000a14 100%)" }}>
+            <div style={{ position: "relative", flex: 1, minHeight: 0, background: "radial-gradient(ellipse at 50% 45%, #0b2a4a 0%, #1d1d1f 55%, #000a14 100%)" }}>
               <Suspense fallback={<p style={{ textAlign: "center", marginTop: 80, color: "rgba(255,255,255,0.6)", fontSize: 14 }}>{tr("Chargement du globe…", "Loading the globe…")}</p>}>
                 <Globe cities={globeCities} isMine={isMine} selected={globeSelected} onSelect={setSelected} />
               </Suspense>
@@ -448,7 +448,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                 {mine
                   ? <>{tr("Ta destination :", "Your destination:")} <strong style={{ color: T.text }}>{cityName(mine.city)}</strong> · {mine.n} {tr("étudiant", "student")}{mine.n > 1 ? "s" : ""}{sem !== "all" ? tr(" ce semestre", " this semester") : ""} {tr("(toi compris)", "(including you)")}
                       <button onClick={() => { const [x, y] = cityPos(mine); animateTo([x - 60, y - 26, 120, 52]); setSelected(mine); }}
-                              style={{ marginLeft: 4, background: "none", border: "none", padding: 0, color: MINE, fontSize: 13, cursor: "pointer", textDecoration: "underline" }}>{tr("Voir sur la carte", "Show on the map")}</button></>
+                              style={{ marginLeft: 4, background: "none", border: "none", padding: 0, color: T.accent, fontSize: 13, cursor: "pointer" }}>{tr("Voir sur la carte", "Show on the map")}</button></>
                   : <>{tr(`Ta destination (${myDest.city}) n'apparaît pas avec ce filtre.`, `Your destination (${cityName(myDest.city)}) isn't shown with this filter.`)}</>}
               </p>
             )}
@@ -498,7 +498,7 @@ export function MapPreview({ T, onOpen }) {
             {cities ? tr(`${cities.length} villes sur la carte`, `${cities.length} cities on the map`) : tr("Chargement…", "Loading…")}
           </span>
         </span>
-        <span style={{ fontSize: 14, color: T.text, textDecoration: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap" }}>{tr("Voir la carte", "See the map")}</span>
+        <span style={{ fontSize: 14, color: T.text, whiteSpace: "nowrap" }}>{tr("Voir la carte", "See the map")}</span>
       </span>
     </button>
   );
@@ -514,13 +514,13 @@ export function HomeGlobe({ T, cities, myDest = null, focus = null, onPick, onOp
   return (
     <div>
       <div style={{ position: "relative", width: "100%", maxWidth: 520, aspectRatio: "1 / 1", margin: "0 auto" }}>
-        <Suspense fallback={<div style={{ position: "absolute", inset: "8%", borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, #2a5d8f, #0b1f33)" }} />}>
+        <Suspense fallback={<div style={{ position: "absolute", inset: "8%", borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, #2a5d8f, #0a0a0a)" }} />}>
           <Globe cities={list} isMine={isMine} selected={selected} onSelect={c => c && onPick?.(c)} zoomable={false} touchAction="pan-y" />
         </Suspense>
       </div>
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 16, marginTop: 8, fontSize: 14, color: T.muted }}>
         <span>{cities ? tr(`${list.length} villes dans le monde`, `${list.length} cities worldwide`) : tr("Chargement…", "Loading…")}</span>
-        <button onClick={onOpenMap} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.text, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Voir la carte", "See the map")}</button>
+        <button onClick={onOpenMap} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.accent, cursor: "pointer" }}>{tr("Voir la carte", "See the map")}</button>
       </div>
     </div>
   );
