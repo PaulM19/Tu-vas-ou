@@ -968,8 +968,59 @@ export default function App() {
                   {tr("Trouve les étudiants emlyon qui partent au même endroit que toi.", "Find the emlyon students going to the same place as you.")}
                 </p>
 
+                {/* Accroche : on tape sa destination et on voit tout de suite qui y part (avant de s'inscrire) */}
+                <div style={{ maxWidth: 460, margin: "0 0 18px" }}>
+                  <label style={{ display: "block", fontSize: 15, fontWeight: 600, color: T.text, margin: "0 0 8px" }}>{tr("Tape ta destination", "Type your destination")}</label>
+                  <DestSearch value={homeQuery} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
+                </div>
+
+                {pick ? (
+                  <div className="tpo-fade" style={{ maxWidth: 460, padding: "20px 20px 18px", borderRadius: T.radiusLg, background: T.bgCard, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)" }}>
+                    {pick.cityCount > 0 ? (
+                      <>
+                        <div style={{ display: "flex", marginBottom: 12 }}>
+                          {avatars.map((ini, i) => (
+                            <span key={i} aria-hidden="true" style={{ width: 34, height: 34, marginLeft: i ? -8 : 0, borderRadius: "50%", background: T.text, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, filter: "blur(2.5px)", border: "2px solid #fff" }}>{ini}</span>
+                          ))}
+                        </div>
+                        <p style={{ margin: 0, fontSize: 17, color: T.text, lineHeight: 1.45 }}>
+                          {tr(<><strong style={{ fontWeight: 600 }}>{pick.cityCount} étudiant{pick.cityCount > 1 ? "s" : ""} emlyon</strong> {pick.cityCount > 1 ? "partent" : "part"} à {pick.dest.city}</>,
+                              <><strong style={{ fontWeight: 600 }}>{pick.cityCount} emlyon student{pick.cityCount > 1 ? "s" : ""}</strong> {pick.cityCount > 1 ? "are" : "is"} going to {cityName(pick.dest.city)}</>)}
+                        </p>
+                        {pick.dest.school && pick.schoolCount > 0 && (
+                          <p style={{ margin: "2px 0 0", fontSize: 14, color: T.muted }}>{tr(`dont ${pick.schoolCount} à ${pick.dest.school}`, `including ${pick.schoolCount} at ${pick.dest.school}`)}</p>
+                        )}
+                      </>
+                    ) : (
+                      <p style={{ margin: 0, fontSize: 17, color: T.text, lineHeight: 1.45 }}>
+                        {tr(`Personne n'est encore inscrit à ${pick.dest.city}. Sois le premier : on te prévient dès que quelqu'un te rejoint.`, `Nobody has signed up for ${cityName(pick.dest.city)} yet. Be the first: we'll let you know when someone joins.`)}
+                      </p>
+                    )}
+                    <button onClick={() => (pick.dest.school ? startRegister(pick.dest) : go("register"))} style={{ ...btnPrimary(), marginTop: 16 }}>
+                      {pick.cityCount > 0 ? tr("Voir qui part", "See who's going") : tr("M'inscrire", "Sign up")}
+                    </button>
+                    <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint, textAlign: "center" }}>
+                      {tr("1 minute, avec ton adresse emlyon · ", "1 minute, with your emlyon email · ")}
+                      <button onClick={() => go("lookup")} style={{ background: "none", border: "none", padding: 0, fontSize: 13, color: T.accent, cursor: "pointer" }}>{tr("J'ai déjà un compte", "I already have an account")}</button>
+                    </p>
+                  </div>
+                ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: 12, maxWidth: 460 }}>
+                  <button onClick={() => (pick?.dest?.school ? startRegister(pick.dest) : go("register"))}
+                          style={{ ...btnPrimary(), padding: "14px 18px", textAlign: "left" }}>
+                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je m'inscris", "Sign up")}</span>
+                    <span style={{ display: "block", fontSize: 13, fontWeight: 400, opacity: 0.85, marginTop: 2 }}>{tr("C'est ma première visite", "It's my first visit")}</span>
+                  </button>
+                  <button onClick={() => go("lookup")}
+                          style={{ ...btnSecondary, padding: "13px 18px", textAlign: "left", borderColor: T.accent }}>
+                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je me connecte", "Log in")}</span>
+                    <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: T.muted, marginTop: 2 }}>{tr("Je suis déjà inscrit", "I've already signed up")}</span>
+                  </button>
+                </div>
+                )}
+
                 {/* Comment ça marche, en 3 étapes */}
-                <ol style={{ listStyle: "none", padding: 0, margin: "0 0 28px", display: "flex", flexDirection: "column", gap: 12, maxWidth: 460 }}>
+                <ol style={{ listStyle: "none", padding: 0, margin: "28px 0 0", display: "flex", flexDirection: "column", gap: 12, maxWidth: 460 }}>
                   {[
                     tr("Inscris-toi avec ton email emlyon", "Sign up with your emlyon email"),
                     tr("Indique où tu pars", "Say where you're going"),
@@ -986,29 +1037,6 @@ export default function App() {
                   ))}
                 </ol>
 
-                {/* Ville touchée sur le globe : petit aperçu */}
-                {pick && (
-                  <p className="tpo-fade" style={{ margin: "0 0 16px", maxWidth: 460, padding: "12px 16px", background: T.bgSoft, borderRadius: T.radius, fontSize: 15, color: T.text, lineHeight: 1.5 }}>
-                    {pick.cityCount > 0
-                      ? tr(<><strong style={{ fontWeight: 600 }}>{pick.cityCount} étudiant{pick.cityCount > 1 ? "s" : ""} emlyon</strong> {pick.cityCount > 1 ? "partent" : "part"} à {pick.dest.city}. Inscris-toi pour voir qui.</>,
-                           <><strong style={{ fontWeight: 600 }}>{pick.cityCount} emlyon student{pick.cityCount > 1 ? "s" : ""}</strong> {pick.cityCount > 1 ? "are" : "is"} going to {cityName(pick.dest.city)}. Sign up to see who.</>)
-                      : tr(`Personne n'est encore inscrit à ${pick.dest.city}. Sois le premier !`, `Nobody has signed up for ${cityName(pick.dest.city)} yet. Be the first!`)}
-                  </p>
-                )}
-
-                {/* Les deux seules actions : s'inscrire ou se connecter */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: 12, maxWidth: 460 }}>
-                  <button onClick={() => (pick?.dest?.school ? startRegister(pick.dest) : go("register"))}
-                          style={{ ...btnPrimary(), padding: "14px 18px", textAlign: "left" }}>
-                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je m'inscris", "Sign up")}</span>
-                    <span style={{ display: "block", fontSize: 13, fontWeight: 400, opacity: 0.85, marginTop: 2 }}>{tr("C'est ma première visite", "It's my first visit")}</span>
-                  </button>
-                  <button onClick={() => go("lookup")}
-                          style={{ ...btnSecondary, padding: "13px 18px", textAlign: "left", borderColor: T.accent }}>
-                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je me connecte", "Log in")}</span>
-                    <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: T.muted, marginTop: 2 }}>{tr("Je suis déjà inscrit", "I've already signed up")}</span>
-                  </button>
-                </div>
                 {/* Les chiffres en tuiles */}
                 {stats && typeof stats.total === "number" && (
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, maxWidth: 460, marginTop: 28 }}>
