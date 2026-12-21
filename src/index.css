@@ -1,29 +1,19 @@
-/* Vue depuis l'orbite : bleu nuit, lumière « glace » #b5e3ff, « aube » #ffd0a6, police Mona Sans */
-html{background:#0a1442;color-scheme:dark}
+/* Fond blanc, texte noir, rouge #b3122b pour les actions, police Libre Franklin */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Mona Sans Variable', 'Helvetica Neue', Arial, sans-serif;background:radial-gradient(120% 760px at 70% -120px,#20389a 0%,rgba(16,30,96,.6) 45%,rgba(10,20,66,0) 100%) no-repeat #0a1442;color:#f3f6ff;min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.47;font-size:17px;letter-spacing:-0.01em}
+body{font-family:'Libre Franklin Variable','Helvetica Neue',Arial,sans-serif;background:#fff;color:#222;min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.45;font-size:16px}
 #root{min-height:100vh}
 input,button,select,textarea{font-family:inherit}
-input::placeholder{color:#93a3dc}
-input:focus{outline:none;border-color:#b5e3ff!important;box-shadow:0 0 0 4px rgba(181,227,255,0.28)}
-button:focus-visible,a:focus-visible{outline:2px solid #b5e3ff;outline-offset:2px}
+input::placeholder{color:#767676}
+input:focus{outline:none;border-color:#222!important;box-shadow:0 0 0 3px rgba(0,0,0,0.12)}
+button:focus-visible,a:focus-visible{outline:2px solid #222;outline-offset:2px}
 button:disabled{cursor:not-allowed}
-::selection{background:rgba(181,227,255,0.28)}
-/* Apparition douce (léger glissement vers le haut) */
-@keyframes tpo-fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.tpo-fade{animation:tpo-fade .45s cubic-bezier(.2,.7,.2,1) both}
-/* Boutons : réaction au clic */
-button{transition:transform .15s ease,background-color .2s ease,box-shadow .2s ease,opacity .2s ease}
-button:active:not(:disabled){transform:scale(.97)}
+::selection{background:rgba(0,0,0,0.12)}
 
 
-/* Accueil : une colonne sur mobile, deux sur ordinateur */
-.tpo-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:center}
-@media(min-width:900px){.tpo-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:72px}}
 
 /* Mon espace : menu en haut sur mobile, colonne à gauche sur ordinateur */
 .tpo-dash{display:grid;grid-template-columns:1fr;gap:32px}
-.tpo-dash-nav{position:sticky;top:64px;z-index:20;display:flex;gap:4px;overflow-x:auto;margin:-24px -20px 0;padding:10px 20px;background:#0a1442;border-bottom:1px solid #25367f;scrollbar-width:none}
+.tpo-dash-nav{position:sticky;top:64px;z-index:20;display:flex;gap:4px;overflow-x:auto;margin:-24px -20px 0;padding:10px 20px;background:#fff;border-bottom:1px solid #e3e3e3;scrollbar-width:none}
 .tpo-dash-nav::-webkit-scrollbar{display:none}
 @media(min-width:900px){.tpo-dash{grid-template-columns:180px minmax(0,1fr);gap:64px;align-items:start}.tpo-dash-nav{top:120px;flex-direction:column;margin:0;padding:0;border:none;overflow:visible}}
 
@@ -38,7 +28,7 @@ button:active:not(:disabled){transform:scale(.97)}
 /* Barre d'onglets en bas (téléphone) : remplace les liens de l'en-tête */
 .tpo-bottomnav{display:none}
 @media(max-width:767px){
-  .tpo-bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(10,20,66,0.94);border-top:1px solid #25367f;padding-bottom:env(safe-area-inset-bottom,0px);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .tpo-bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid #e3e3e3;padding-bottom:env(safe-area-inset-bottom,0px)}
   .tpo-nav{display:none!important}
   body{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
 }
@@ -50,8 +40,28 @@ button:active:not(:disabled){transform:scale(.97)}
 @media(min-width:900px){.tpo-space{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:40px}.tpo-space-side{position:sticky;top:88px}}
 .tpo-space-col{min-width:0}
 
-/* Accueil sur téléphone : la Terre se lève derrière le titre (seule la moitié haute est visible) */
-@media(max-width:899px){
-  .tpo-hero-globe{order:-1;height:min(62vw,320px);margin:-40px -22px 0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+
+/* Accueil : recherche, villes en photo, liste des villes */
+.tpo-search{display:flex;max-width:720px;border:1px solid #999;border-radius:6px;background:#fff}
+.tpo-search:focus-within{border-color:#222}
+.tpo-search-q{flex:1;min-width:0}
+.tpo-search input:focus{box-shadow:none}
+.tpo-search select{border:0;border-left:1px solid #d5d5d5;background:#fff;color:#222;padding:0 12px;font-size:16px;cursor:pointer}
+.tpo-search button[type=submit]{border:0;border-radius:0 5px 5px 0;background:#b3122b;color:#fff;font-size:16px;font-weight:600;padding:0 22px;cursor:pointer}
+.tpo-search button[type=submit]:hover{background:#960f24}
+.tpo-cities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px}
+.tpo-citylist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px}
+.tpo-citylist-wide{grid-column:span 2}
+.tpo-citylist-wide ul{columns:2;column-gap:28px}
+.tpo-link{text-decoration:underline!important;text-decoration-color:#bbb!important;text-underline-offset:3px}
+.tpo-link:hover{text-decoration-color:currentColor!important}
+@media(max-width:767px){
+  .tpo-search{flex-wrap:wrap}
+  .tpo-search-q{flex:1 0 100%;border-bottom:1px solid #d5d5d5}
+  .tpo-search select{flex:1;border:0;height:50px;border-radius:0 0 0 5px}
+  .tpo-search button[type=submit]{border-radius:0 0 5px 0}
+  .tpo-cities{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+  .tpo-citylist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tpo-citylist-wide{grid-column:auto}
+  .tpo-citylist-wide ul{columns:1}
 }
-@media(min-width:900px){.tpo-hero-globe{margin:0 -70px 0 -30px}}

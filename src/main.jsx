@@ -1,7 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
-import '@fontsource-variable/mona-sans/wdth.css'
+import '@fontsource-variable/libre-franklin'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(

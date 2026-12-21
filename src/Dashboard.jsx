@@ -89,37 +89,26 @@ export function DestinationBanner({ T, me, trip: tripData = null, stats = null, 
     const dest = t.destination;
     const trip = t.tripType || "exchange";
     const photo = CITY_PHOTOS[dest.city] || null;
+    const kind = trip === "internship" ? tr("Ton stage", "Your internship") : trip === "freemover" ? tr("Ton départ en freemover", "Your freemover trip") : tr("Ton échange", "Your exchange");
     return (
-          <div style={{
-                 position: "relative", overflow: "hidden", color: "#fff", borderRadius: T.radiusLg, padding: compact ? "28px 24px 24px" : "clamp(28px, 5vw, 40px) clamp(22px, 4vw, 36px) 28px", minHeight: compact ? 190 : 300,
-                 display: "flex", flexDirection: "column",
-                 backgroundColor: T.bgHover,
-                 // Photo de la ville sous un voile bleu marine, plus dense à gauche pour garder le texte lisible
-                 backgroundImage: photo ? `linear-gradient(90deg, rgba(10,20,66,0.94) 0%, rgba(10,20,66,0.66) 50%, rgba(10,20,66,0.14) 100%), linear-gradient(0deg, rgba(10,20,66,0.72) 0%, rgba(10,20,66,0) 50%), url("${photo.src}")` : "linear-gradient(135deg, #1c2e7a 0%, #3a5bc0 100%)",
-                 backgroundSize: "cover", backgroundPosition: "center",
-               }}>
-            <p style={{ margin: "0 0 10px", fontSize: 14, color: "rgba(255,255,255,0.85)" }}>{trip === "internship" ? tr("Ton stage", "Your internship") : trip === "freemover" ? tr("Ta destination · Freemover", "Your destination · Freemover") : tr("Ta destination", "Your destination")}{badge && <span style={{ color: T.gold }}>, {badge.charAt(0).toLowerCase() + badge.slice(1)}</span>}</p>
-            <p style={{ margin: "0 0 6px", fontFamily: T.serif, fontWeight: 600, fontStretch: "125%", letterSpacing: "-0.02em", fontSize: compact ? "clamp(30px, 5vw, 44px)" : "clamp(34px, 6vw, 52px)", lineHeight: 1.1, textShadow: "0 1px 12px rgba(0,0,0,0.4)" }}>{cityName(dest.city)}</p>
-            <p style={{ margin: "0 0 20px", fontSize: 15, color: "rgba(255,255,255,0.85)" }}>{dest.school}, {countryName(dest.country)}</p>
-            <p style={{ margin: 0, fontSize: 14, color: T.gold }}>{departure(t.semester, trip, t.academicYear || me.academicYear || 2026)}</p>
-            {stats && stats.length > 0 && (
-              <div style={{ marginTop: "auto", paddingTop: compact ? 18 : 28, display: "flex", flexWrap: "wrap", gap: "clamp(20px, 5vw, 44px)" }}>
-                {stats.map(([value, label, onClick]) => {
-                  const inner = <>
-                    <span style={{ display: "block", fontFamily: T.serif, fontSize: "clamp(26px, 4vw, 34px)", fontWeight: 600, lineHeight: 1 }}>{value}</span>
-                    <span style={{ display: "block", marginTop: 6, fontSize: 13, color: "rgba(255,255,255,0.78)" }}>{label}</span>
-                  </>;
-                  return onClick
-                    ? <button key={label} onClick={onClick} style={{ background: "none", border: "none", padding: 0, color: "#fff", textAlign: "left", cursor: "pointer" }}>{inner}</button>
-                    : <div key={label}>{inner}</div>;
-                })}
+          <div>
+            {photo && (
+              <div style={{ position: "relative" }}>
+                <img src={photo.src} alt="" style={{ width: "100%", height: compact ? "clamp(170px, 26vw, 250px)" : 300, objectFit: "cover", borderRadius: 4, display: "block" }} />
+                <a href={photo.page} target="_blank" rel="noopener noreferrer" style={{ display: "block", marginTop: 4, fontSize: 12, color: T.faint, textDecoration: "none", textAlign: "right" }}>
+                  {tr("Photo :", "Photo:")} {photo.author} ({photo.license})
+                </a>
               </div>
             )}
-            {photo && (
-              <a href={photo.page} target="_blank" rel="noopener noreferrer"
-                 style={{ position: "absolute", right: 12, bottom: 8, maxWidth: "60%", fontSize: 10, color: "rgba(255,255,255,0.6)", textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {tr("Photo :", "Photo:")} {photo.author} · {photo.license}
-              </a>
+            <p style={{ margin: "8px 0 2px", fontSize: 26, fontWeight: 700, lineHeight: 1.2, color: T.text }}>{cityName(dest.city)}</p>
+            <p style={{ margin: 0, fontSize: 16, color: T.text }}>{dest.school}, {countryName(dest.country)}</p>
+            <p style={{ margin: "4px 0 0", fontSize: 15, color: T.muted }}>{kind}. {departure(t.semester, trip, t.academicYear || me.academicYear || 2026)}.{badge ? ` ${badge}.` : ""}</p>
+            {stats && stats.length > 0 && (
+              <p style={{ margin: "10px 0 0", display: "flex", flexWrap: "wrap", gap: "4px 22px", fontSize: 15, color: T.text }}>
+                {stats.map(([value, label, onClick]) => onClick
+                  ? <button key={label} onClick={onClick} className="tpo-link" style={{ background: "none", border: "none", padding: 0, font: "inherit", color: T.text, cursor: "pointer" }}><strong>{value}</strong> {label}</button>
+                  : <span key={label}><strong>{value}</strong> {label}</span>)}
+              </p>
             )}
           </div>
         );
@@ -274,12 +263,12 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
 
                 {/* Choix du départ quand il y en a deux */}
                 {trips.length > 1 && (
-                  <div role="tablist" aria-label={tr("Mes départs", "My trips")} style={{ display: "inline-flex", gap: 4, padding: 4, marginBottom: 16, background: T.bgHover, borderRadius: 99 }}>
+                  <div role="tablist" aria-label={tr("Mes départs", "My trips")} style={{ display: "inline-flex", gap: 4, padding: 4, marginBottom: 16, background: T.bgHover, borderRadius: T.radius }}>
                     {trips.map(t => {
                       const on = t.key === cur.key;
                       return (
                         <button key={t.key} role="tab" aria-selected={on} onClick={() => setTripKey(t.key)}
-                                style={{ padding: "8px 16px", border: "none", borderRadius: 99, cursor: "pointer", fontSize: 14, fontWeight: on ? 500 : 400, background: on ? T.accent : "transparent", color: on ? T.accentFg : T.muted, whiteSpace: "nowrap" }}>
+                                style={{ padding: "8px 16px", border: "none", borderRadius: T.radius, cursor: "pointer", fontSize: 14, fontWeight: on ? 500 : 400, background: on ? T.accent : "transparent", color: on ? T.accentFg : T.muted, whiteSpace: "nowrap" }}>
                           {TRIP[t.tripType] || TRIP.exchange} · {cityName(t.destination.city)}
                         </button>
                       );
@@ -477,7 +466,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                       <p style={{ margin: "0 0 12px", fontSize: 14, color: T.muted, lineHeight: 1.5 }}>{tr(...u.sub)}</p>
                       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                         <button onClick={() => toggleInterest(u.id)} disabled={!community} aria-pressed={on}
-                                style={{ padding: "8px 14px", borderRadius: 99, fontSize: 14, cursor: "pointer", background: on ? T.navy : T.bgCard, color: on ? T.accentFg : T.text, border: `1px solid ${on ? T.navy : T.borderStrong}` }}>
+                                style={{ padding: "8px 14px", borderRadius: T.radius, fontSize: 14, cursor: "pointer", background: on ? T.navy : T.bgCard, color: on ? T.accentFg : T.text, border: `1px solid ${on ? T.navy : T.borderStrong}` }}>
                           {on ? tr("Ça m'intéresse ✓", "I'm interested ✓") : tr("Ça m'intéresse", "I'm interested")}
                         </button>
                         {n > 0 && <span style={{ fontSize: 13, color: T.faint }}>{n} {n > 1 ? tr("intéressés", "interested") : tr("intéressé", "interested")}</span>}

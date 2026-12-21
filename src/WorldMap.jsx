@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { MAP_W, MAP_H, CITY_POS } from "./mapData";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MAP_W, MAP_H, LAND_PATH, CITY_POS } from "./mapData";
 import { ShareBar, SITE_URL, mapMessage, waButton, WhatsAppIcon } from "./share";
 import { Avatar, LinkedinButton } from "./Avatar";
 import { tr, cityName, countryName, periodLabel } from "./i18n";
@@ -28,30 +27,6 @@ function continentOf(lat, lng) {
   if (lng < 52 && lat < 35) return lng > 34 && lat > 12 ? "Asie" : "Afrique";
   return "Asie";
 }
-// Inverse de project() : position sur la carte -> latitude / longitude (pour le globe)
-function unproject(x, y) {
-  const X = (x - 500) / 185, Y = (255.07 - y) / 185;
-  let p = Y;
-  for (let i = 0; i < 25; i++) {
-    const p2 = p * p, p4 = p2 * p2;
-    const f = p * (1.007226 + p2 * (0.015085 + p4 * (-0.044475 + 0.028874 * p2 - 0.005916 * p4))) - Y;
-    const d = 1.007226 + p2 * (0.045255 + p4 * (-0.311325 + 0.259866 * p2 - 0.065076 * p4));
-    p -= f / d;
-    if (Math.abs(f) < 1e-9) break;
-  }
-  const p2 = p * p, p4 = p2 * p2;
-  const l = X / (0.8707 - 0.131979 * p2 + p4 * (-0.013791 + p4 * (0.003971 * p2 - 0.001529 * p4)));
-  return [(l * 180) / Math.PI, (p * 180) / Math.PI];
-}
-function cityLngLat(c) {
-  if (c.lat != null && c.lng != null) return [c.lng, c.lat];
-  const pos = CITY_POS[c.city];
-  return pos ? unproject(pos[0], pos[1]) : null;
-}
-
-// Le globe n'est chargé qu'à l'ouverture du plein écran
-const Globe = lazy(() => import("./Globe"));
-
 // Position d'une ville : liste des partenaires, sinon coordonnées enregistrées
 export function cityPos(c) {
   if (CITY_POS[c.city]) return CITY_POS[c.city];
@@ -59,11 +34,9 @@ export function cityPos(c) {
   return null;
 }
 
-const RED = "#b5e3ff"; // points : lumière « glace »
-const MINE = "#ffd0a6"; // « aube » : couleur de "ta destination"
-const OCEAN = "#0d1b5c"; // fond autour de l'image satellite
-// Image satellite NASA (domaine public) reprojetée dans la même projection que la carte (repère 1000 x 438)
-const EARTH_FLAT = "/orbit-flat.jpg";
+const RED = "#b3122b"; // points : lumière « glace »
+const MINE = "#222222"; // « aube » : couleur de "ta destination"
+const OCEAN = "#f7f7f6"; // fond autour de l'image satellite
 
 // Cadrages de la carte : x, y, largeur, hauteur (dans le repère de mapData)
 const VIEWS = {
@@ -200,16 +173,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
     startGesture();
   };
   const [sem, setSem] = useState("all");
-  const [full, setFull] = useState(false);
   // Plein écran : Échap pour fermer, page bloquée derrière
-  useEffect(() => {
-    if (!full) return;
-    const onKey = e => { if (e.key === "Escape") setFull(false); };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [full]);
   // Noms par ville : seulement pour les étudiants connectés
   const [people, setPeople] = useState(null);
   const [reload, setReload] = useState(0);
@@ -268,7 +232,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
 
   const card = { background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, boxShadow: T.shadow };
   const pill = active => ({
-    padding: "6px 12px", fontSize: 13, borderRadius: 999, cursor: "pointer",
+    padding: "6px 12px", fontSize: 13, borderRadius: 6, cursor: "pointer",
     border: `1px solid ${active ? T.navy || T.text : T.border}`,
     background: active ? T.navy || T.text : T.bgCard, color: active ? T.accentFg : T.text,
     fontWeight: active ? 600 : 400,
@@ -307,8 +271,6 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   };
 
   // Villes du globe (avec latitude / longitude)
-  const globeCities = useMemo(() => cities.map(c => { const ll = cityLngLat(c); return ll ? { ...c, lng: ll[0], lat: ll[1] } : null; }).filter(Boolean), [cities]);
-  const globeSelected = selected ? globeCities.find(c => c.city === selected.city && c.country === selected.country) || null : null;
 
   return (
     <div>
@@ -345,36 +307,6 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
         {error && <p style={{ color: T.red, fontSize: 14 }}>{error}</p>}
         {!data && !error && <p style={{ color: T.muted, fontSize: 14 }}>{tr("Chargement de la carte…", "Loading the map…")}</p>}
 
-        {data && full && createPortal(
-          <div role="dialog" aria-modal="true" aria-label={tr("Globe des destinations", "Destinations globe")}
-               style={{ position: "fixed", inset: 0, zIndex: 1000, background: T.bg, display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 14px", padding: "12px 20px", paddingTop: "calc(12px + env(safe-area-inset-top, 0px))", borderBottom: `1px solid ${T.border}` }}>
-              <span style={{ fontFamily: T.serif || "inherit", fontSize: 20, fontWeight: 600, color: T.text, flex: "1 1 auto" }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</span>
-              <button onClick={() => setFull(false)} style={{ ...pill(false), padding: "8px 14px", fontSize: 14, order: 2 }}>{tr("Fermer", "Close")} ✕</button>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, order: 3, flexBasis: "100%" }}>
-                {semesters().map(([v, label]) => (
-                  <button key={v} style={pill(sem === v)} onClick={() => { setSem(v); setSelected(null); }}>{label}</button>
-                ))}
-              </div>
-            </div>
-            <div style={{ position: "relative", flex: 1, minHeight: 0, background: "radial-gradient(ellipse at 50% 50%, #1d3591 0%, #0a1442 70%)" }}>
-              <Suspense fallback={<p style={{ textAlign: "center", marginTop: 80, color: "rgba(255,255,255,0.6)", fontSize: 14 }}>{tr("Chargement du globe…", "Loading the globe…")}</p>}>
-                <Globe cities={globeCities} isMine={isMine} selected={globeSelected} onSelect={setSelected} />
-              </Suspense>
-              <p style={{ position: "absolute", left: 0, right: 0, top: 12, margin: 0, textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.55)", pointerEvents: "none" }}>
-                {tr("Glisse pour faire tourner · molette ou pincement pour zoomer · touche une ville", "Drag to rotate · scroll or pinch to zoom · tap a city")}
-              </p>
-              {selected && (
-                <div style={{ position: "absolute", left: 16, right: 16, bottom: 16, display: "flex", justifyContent: "flex-start", pointerEvents: "none" }}>
-                  <div style={{ width: "100%", maxWidth: 420, maxHeight: "45vh", overflowY: "auto", pointerEvents: "auto" }}>
-                    {renderPanel({ marginTop: 0, boxShadow: T.shadowMd })}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>,
-          document.body
-        )}
 
         {data && (
           <>
@@ -388,10 +320,6 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                 {Object.entries(VIEWS).map(([v, { label, box: target }]) => (
                   <button key={v} style={pill(false)} onClick={() => animateTo(target)}>{label}</button>
                 ))}
-                <button style={{ ...pill(true), display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setFull(true)}>
-                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" /></svg>
-                  {tr("Plein écran", "Full screen")}
-                </button>
               </div>
             </div>
 
@@ -402,7 +330,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
                    onDoubleClick={e => { const [mx, my] = toMap(e.clientX, e.clientY); zoomAt(e.shiftKey ? 2 : 0.5, mx, my); }}
                    onClick={() => { if (!dragged.current) setSelected(null); }}>
-                <image href={EARTH_FLAT} x={0} y={0} width={MAP_W} height={MAP_H} preserveAspectRatio="none" />
+                <path d={LAND_PATH} fill="#d9d9d6" />
                 {[...cities].reverse().sort((a, b) => isMine(a) - isMine(b)).map(c => {
                   const [x, y] = cityPos(c);
                   const r = radius(c.n);
@@ -415,9 +343,9 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                       <circle cx={x} cy={y} r={Math.max(r, 10 * k)} fill="transparent" />
                       {me && <circle cx={x} cy={y} r={r + 4 * z} fill="none" stroke={MINE} strokeWidth={1.5 * z} />}
                       <circle cx={x} cy={y} r={r} fill={me ? MINE : RED} fillOpacity={active || me ? 0.95 : 0.7}
-                              stroke="#0a1442" strokeWidth={(active ? 2.2 : 1.3) * z} />
+                              stroke="#ffffff" strokeWidth={(active ? 2.2 : 1.3) * z} />
                       {r >= 11 * z && (
-                        <text x={x} y={y + 4 * z} textAnchor="middle" fontSize={11 * z} fontWeight={700} fill="#0a1442" pointerEvents="none">{c.n}</text>
+                        <text x={x} y={y + 4 * z} textAnchor="middle" fontSize={11 * z} fontWeight={700} fill="#ffffff" pointerEvents="none">{c.n}</text>
                       )}
                       <title>{`${cityName(c.city)} · ${c.n} ${tr("étudiant", "student")}${c.n > 1 ? "s" : ""}`}</title>
                     </g>
@@ -467,63 +395,6 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   );
 }
 
-// Aperçu cliquable de la carte, pour la page d'accueil
-export function MapPreview({ T, onOpen }) {
-  const [cities, setCities] = useState(null);
-  useEffect(() => {
-    fetch("/api/map")
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(d => setCities((d.cities || []).filter(c => c.count >= MIN_SHOW && cityPos(c))))
-      .catch(() => setCities([]));
-  }, []);
-  const max = Math.max(1, ...(cities || []).map(c => c.count));
-  const VB_Y = 20, VB_H = MAP_H - 60;
-  return (
-    <button onClick={onOpen} aria-label={tr("Voir la carte des départs", "See the departures map")}
-            style={{ width: "100%", padding: 0, textAlign: "left", cursor: "pointer", background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, overflow: "hidden", display: "block" }}>
-      <span style={{ position: "relative", display: "block" }}>
-      <svg viewBox={`0 ${VB_Y} ${MAP_W} ${VB_H}`} style={{ width: "100%", height: "auto", display: "block", background: OCEAN }} aria-hidden="true">
-        <image href={EARTH_FLAT} x={0} y={0} width={MAP_W} height={MAP_H} preserveAspectRatio="none" />
-        {(cities || []).map(c => {
-          const [x, y] = cityPos(c);
-          return <circle key={c.country + c.city} cx={x} cy={y} r={4 + 9 * Math.sqrt(c.count / max)} fill={RED} fillOpacity={0.85} stroke="#0a1442" strokeWidth={1.2} />;
-        })}
-      </svg>
-      </span>
-      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "16px 18px", borderTop: `1px solid ${T.border}` }}>
-        <span>
-          <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</span>
-          <span style={{ display: "block", fontSize: 13, color: T.muted, marginTop: 2 }}>
-            {cities ? tr(`${cities.length} villes sur la carte`, `${cities.length} cities on the map`) : tr("Chargement…", "Loading…")}
-          </span>
-        </span>
-        <span style={{ fontSize: 14, color: T.text, whiteSpace: "nowrap" }}>{tr("Voir la carte", "See the map")}</span>
-      </span>
-    </button>
-  );
-}
-
-// Globe de l'accueil : tourne tout seul, se fait tourner à la souris / au doigt (sans bloquer le défilement).
-// cities : données de /api/map · focus : ville à centrer · onPick : clic sur une ville
-export function HomeGlobe({ T, cities, myDest = null, focus = null, stats = null, onPick, onOpenMap }) {
-  const list = useMemo(() => (cities || []).map(c => { const ll = cityLngLat(c); return ll ? { ...c, n: c.count, lng: ll[0], lat: ll[1] } : null; }).filter(Boolean), [cities]);
-  const isMine = c => !!myDest && c.city === myDest.city && c.country === myDest.country;
-  const target = focus || myDest;
-  const selected = target ? list.find(c => c.city === target.city && c.country === target.country) || null : null;
-  return (
-    <div>
-      <div style={{ position: "relative", width: "100%", maxWidth: 740, aspectRatio: "1 / 1", margin: "0 auto" }}>
-        <Suspense fallback={<div style={{ position: "absolute", inset: "8%", borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, #2f4fb4, #0d1b5c)" }} />}>
-          <Globe cities={list} isMine={isMine} selected={selected} onSelect={c => c && onPick?.(c)} zoomable={false} touchAction="pan-y" />
-        </Suspense>
-      </div>
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 16, marginTop: 8, fontSize: 14, color: T.muted }}>
-        <span>{!cities ? tr("Chargement…", "Loading…") : typeof stats?.total === "number" ? tr(`${stats.total} étudiants, ${list.length} villes, ${stats.countries} pays`, `${stats.total} students, ${list.length} cities, ${stats.countries} countries`) : tr(`${list.length} villes dans le monde`, `${list.length} cities worldwide`)}</span>
-        <button onClick={onOpenMap} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.accent, cursor: "pointer" }}>{tr("Voir la carte", "See the map")}</button>
-      </div>
-    </div>
-  );
-}
 
 // ── Annuaire : tous les étudiants qui partent, sous la carte ──
 // Réservé aux étudiants connectés. Le bouton WhatsApp n'apparaît que si la personne l'a accepté

@@ -7,12 +7,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/mona-sans": "5.3.1",
-    "d3-geo": "3.1.1",
+    "@fontsource-variable/libre-franklin": "5.3.1",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "topojson-client": "3.1.0",
-    "world-atlas": "2.0.2"
+    "react-dom": "^18.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.0.0",

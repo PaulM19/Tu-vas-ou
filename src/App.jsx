@@ -1,16 +1,12 @@
 import { useState, useRef, useEffect } from "react";
-import WorldMap, { HomeGlobe, DirectoryPage } from "./WorldMap";
+import WorldMap, { DirectoryPage } from "./WorldMap";
+import Cities from "./Cities";
 import { ShareBar, SITE_URL, destinationMessage, waButton, WhatsAppIcon } from "./share";
 import { avatarColor } from "./avatarColor";
 import { Avatar, LinkedinButton } from "./Avatar";
 import { tr, getLang, setLang, onLangChange, countryName, cityName, countryEn, cityEn, toFrCountry, toFrCity, plural, periodLabel } from "./i18n";
-import Dashboard, { DestinationBanner, departProgress, yearLabel } from "./Dashboard";
+import Dashboard, { yearLabel } from "./Dashboard";
 const DOMAIN = "@edu.em-lyon.com";
-
-async function getStats() {
-    const res = await fetch("/api/stats");
-    return res.ok ? await res.json() : { total: 0, countries: 0 };
-}
 
 async function getDestinationPreview(school) {
     const res = await fetch(`/api/stats?school=${encodeURIComponent(school)}`);
@@ -236,37 +232,37 @@ const PAST_YEARS = Array.from({ length: 8 }, (_, i) => CURRENT_YEAR - 1 - i);
 
 const SEMESTER_LABELS = { fall: "Fall", spring: "Spring", get double() { return tr("Double diplôme", "Double degree"); } };
 
-// Vue depuis l'orbite : bleu nuit profond, lumière « glace » pour les actions, « aube » pour ta destination
+// Sobre : fond blanc, texte noir, un seul rouge pour les actions
 const T = {
-    bg: "#0a1442", bgCard: "#12205f", bgHover: "#1c2e7a", bgSoft: "#101c55",
-    border: "#25367f", borderStrong: "#4a60b8",
-    text: "#f3f6ff", muted: "#b6c3ee", faint: "#93a3dc",
-    accent: "#b5e3ff", accentHover: "#d3efff", accentFg: "#0a1442", accentSoft: "#1c3080",
-    navy: "#b5e3ff", navySoft: "#1c3080", gold: "#ffd0a6",
-    green: "#8ce8bd", greenBg: "#143a5a",
-    red: "#ffa3a3", radius: "12px", radiusLg: "20px",
+    bg: "#ffffff", bgCard: "#ffffff", bgHover: "#f0f0f0", bgSoft: "#f5f5f5",
+    border: "#e3e3e3", borderStrong: "#a3a3a3",
+    text: "#222222", muted: "#555555", faint: "#727272",
+    accent: "#b3122b", accentHover: "#960f24", accentFg: "#ffffff", accentSoft: "#f7e9eb",
+    navy: "#222222", navySoft: "#f5f5f5", gold: "#555555",
+    green: "#1d7a3a", greenBg: "#eef8f0",
+    red: "#b3122b", radius: "6px", radiusLg: "6px",
     shadow: "none",
-    shadowMd: "0 16px 40px rgba(4,9,34,0.55)",
-    serif: "'Mona Sans Variable', 'Helvetica Neue', Arial, sans-serif",
+    shadowMd: "0 6px 20px rgba(0,0,0,0.12)",
+    serif: "inherit",
 };
 
 // Boutons et titres réutilisés partout
 // Boutons en pilule, comme Apple : bleu plein pour l'action principale, contour bleu pour la secondaire
 const btnPrimary = (enabled = true) => ({
     padding: "13px 22px", background: enabled ? T.accent : T.bgHover, color: enabled ? T.accentFg : T.faint,
-    border: "none", borderRadius: 980, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", width: "100%",
+    border: "none", borderRadius: T.radius, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", width: "100%",
     cursor: enabled ? "pointer" : "not-allowed",
 });
-const btnSecondary = { padding: "12px 22px", background: "transparent", color: T.accent, border: `1px solid ${T.borderStrong}`, borderRadius: 980, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", cursor: "pointer", width: "100%" };
+const btnSecondary = { padding: "12px 22px", background: "transparent", color: T.accent, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", cursor: "pointer", width: "100%" };
 const btnGhost = { padding: "10px", background: "transparent", color: T.accent, border: "none", borderRadius: T.radius, fontSize: 15, cursor: "pointer", width: "100%" };
 const pillBack = { display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", padding: "4px 0", fontSize: 14, color: T.muted, cursor: "pointer" };
 const eyebrow = { fontSize: 14, fontWeight: 400, color: T.muted, margin: "0 0 8px" };
-const h2Style = { fontFamily: T.serif, fontStretch: "118%", fontSize: 32, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.022em", lineHeight: 1.12 };
+const h2Style = { fontFamily: T.serif, fontSize: 28, fontWeight: 700, color: T.text, margin: "0 0 10px", letterSpacing: "-0.022em", lineHeight: 1.12 };
 
 // Choix de la langue (en haut à droite)
 function LangSwitch() {
     const lang = getLang();
-    const opt = l => ({ padding: "3px 7px", border: "none", borderRadius: 980, cursor: "pointer", fontSize: 12, fontWeight: lang === l ? 600 : 400,
+    const opt = l => ({ padding: "3px 7px", border: "none", borderRadius: T.radius, cursor: "pointer", fontSize: 12, fontWeight: lang === l ? 600 : 400,
                         background: lang === l ? T.bgHover : "transparent", color: lang === l ? T.text : T.faint });
     return (
           <div role="group" aria-label={tr("Langue", "Language")} style={{ display: "inline-flex", gap: 2 }}>
@@ -279,18 +275,18 @@ function LangSwitch() {
 // En-tête commun
 function Header({ go, registered }) {
     return (
-          <header style={{ position: "sticky", top: 0, zIndex: 50, background: "rgba(10,20,66,0.72)", backdropFilter: "saturate(180%) blur(20px)", WebkitBackdropFilter: "saturate(180%) blur(20px)", borderBottom: `1px solid ${T.border}` }}>
-            <div style={{ maxWidth: 1024, margin: "0 auto", padding: "0 clamp(16px, 4vw, 22px)", height: 52, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <header style={{ position: "sticky", top: 0, zIndex: 50, background: "#fff", borderBottom: `1px solid ${T.border}` }}>
+            <div style={{ maxWidth: 1120, margin: "0 auto", padding: "0 clamp(16px, 4vw, 24px)", height: 62, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
               <button onClick={() => go("welcome")} aria-label={tr("Accueil", "Home")} style={{ display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-                <span style={{ fontFamily: T.serif, fontSize: "clamp(16px, 4.6vw, 18px)", fontWeight: 600, letterSpacing: "-0.02em", color: T.text, whiteSpace: "nowrap" }}>Tu pars où ?</span>
+                <span style={{ fontFamily: T.serif, fontSize: "clamp(16px, 4.6vw, 18px)", fontWeight: 700, color: T.text, whiteSpace: "nowrap" }}>Tu pars où ?</span>
               </button>
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <LangSwitch />
               <nav className="tpo-nav" style={{ display: "flex", alignItems: "center" }}>
-                <button className="tpo-hide-xs" onClick={() => go("map")} style={{ background: "none", border: "none", color: T.text, fontSize: 13, cursor: "pointer", padding: 0 }}>{tr("Carte", "Map")}</button>
-                <button className="tpo-hide-xs" onClick={() => go("directory")} style={{ background: "none", border: "none", color: T.text, fontSize: 13, cursor: "pointer", padding: 0 }}>{tr("Annuaire", "Directory")}</button>
-                {!registered && <button onClick={() => go("lookup")} style={{ background: "none", border: "none", color: T.text, fontSize: 13, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>{tr("Connexion", "Log in")}</button>}
-                <button onClick={() => go(registered ? "matches" : "register")} style={{ background: T.accent, color: T.accentFg, border: "none", borderRadius: 980, padding: "6px clamp(10px, 3vw, 14px)", fontSize: 13, fontWeight: 400, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <button className="tpo-hide-xs" onClick={() => go("map")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, cursor: "pointer", padding: 0 }}>{tr("Carte", "Map")}</button>
+                <button className="tpo-hide-xs" onClick={() => go("directory")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, cursor: "pointer", padding: 0 }}>{tr("Annuaire", "Directory")}</button>
+                {!registered && <button onClick={() => go("lookup")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>{tr("Connexion", "Log in")}</button>}
+                <button onClick={() => go(registered ? "matches" : "register")} style={{ background: "none", border: "none", padding: 0, fontSize: 15, fontWeight: 600, color: T.accent, cursor: "pointer", whiteSpace: "nowrap" }}>
                   {registered ? tr("Mon espace", "My space") : tr("S'inscrire", "Sign up")}
                 </button>
               </nav>
@@ -302,11 +298,11 @@ function Header({ go, registered }) {
 
 // Pied de page commun
 function Footer({ go }) {
-    const link = { background: "none", border: "none", padding: 0, color: T.muted, fontSize: 12, cursor: "pointer" };
+    const link = { background: "none", border: "none", padding: 0, color: T.muted, fontSize: 14, cursor: "pointer" };
     return (
-          <footer style={{ marginTop: "auto" }}>
-            <div style={{ maxWidth: 1024, margin: "0 auto", padding: "20px 22px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, borderTop: `1px solid ${T.borderStrong}` }}>
-              <p style={{ fontSize: 12, color: T.faint }}>{tr("Projet étudiant, non affilié à emlyon business school", "Student project, not affiliated with emlyon business school")}</p>
+          <footer style={{ marginTop: "auto", background: T.bgSoft }}>
+            <div style={{ maxWidth: 1120, margin: "0 auto", padding: "22px clamp(16px, 4vw, 24px) 28px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, }}>
+              <p style={{ fontSize: 14, color: T.muted }}>{tr("Un site fait par Paul, étudiant en BBA à emlyon. Projet étudiant, non affilié à l'école.", "A site made by Paul, BBA student at emlyon. Student project, not affiliated with the school.")}</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
                 <button style={link} onClick={() => go("map")}>{tr("Carte", "Map")}</button>
                 <button style={link} onClick={() => go("matches")}>{tr("Mon espace", "My space")}</button>
@@ -322,8 +318,8 @@ function Page({ go, registered, width = 440, center = false, children }) {
     return (
           <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
             <Header go={go} registered={registered} />
-            <main style={{ flex: 1, display: "flex", alignItems: center ? "center" : "flex-start", justifyContent: "center", padding: "clamp(40px, 7vw, 80px) 22px clamp(64px, 9vw, 112px)" }}>
-              <div className="tpo-fade" style={{ width: "100%", maxWidth: width }}>{children}</div>
+            <main style={{ flex: 1, display: "flex", alignItems: center ? "center" : "flex-start", justifyContent: "center", padding: "clamp(26px, 4vw, 44px) clamp(16px, 4vw, 24px) clamp(56px, 7vw, 80px)" }}>
+              <div style={{ width: "100%", maxWidth: width }}>{children}</div>
             </main>
             <Footer go={go} />
           </div>
@@ -438,14 +434,14 @@ function getCityResults(q, mapCities) {
 }
 
 // cities : null = recherche d'une université partenaire ; liste (carte) = recherche d'une ville, pour un stage
-function DestSearch({ value, onChange, onSelect, cityMode = false, cities = null }) {
+function DestSearch({ value, onChange, onSelect, cityMode = false, cities = null, bare = false }) {
     const [open, setOpen] = useState(false);
     const [hi, setHi] = useState(0);
     const results = cityMode ? getCityResults(value, cities) : getResults(value);
     const ref = useRef(null);
-    const picked = useRef(false);   // après un choix, la liste ne se rouvre pas
-    useEffect(() => { setHi(0); setOpen(!picked.current && results.length > 0 && value.length >= 2); picked.current = false; }, [value]);
-    const choose = d => { picked.current = true; onSelect(d); setOpen(false); };
+    const typed = useRef(!bare);   // la liste ne s'ouvre que si on a tapé (pas après un choix)
+    useEffect(() => { setHi(0); setOpen(typed.current && results.length > 0 && value.length >= 2); typed.current = false; }, [value]);
+    const choose = d => { typed.current = false; onSelect(d); setOpen(false); };
     useEffect(() => {
           const fn = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
           document.addEventListener("mousedown", fn);
@@ -460,10 +456,10 @@ function DestSearch({ value, onChange, onSelect, cityMode = false, cities = null
     }
     return (
           <div ref={ref} style={{ position: "relative" }}>
-                  <input type="text" placeholder={cityMode ? tr("Londres, Dubaï, Shanghai…", "London, Dubai, Shanghai…") : tr("Milan, Corée du Sud, Bocconi…", "Milan, South Korea, Bocconi…")} value={value}
-                            onChange={e => onChange(e.target.value)} onKeyDown={handleKey}
+                  <input type="text" placeholder={cityMode ? bare ? tr("Ville de ton stage", "Your internship city") : tr("Londres, Dubaï, Shanghai…", "London, Dubai, Shanghai…") : bare ? tr("Ville ou université", "City or university") : tr("Milan, Corée du Sud, Bocconi…", "Milan, South Korea, Bocconi…")} value={value}
+                            onChange={e => { typed.current = true; onChange(e.target.value); }} onKeyDown={handleKey}
                             onFocus={() => results.length > 0 && value.length >= 2 && setOpen(true)}
-                            autoComplete="off" style={inputStyle} />
+                            autoComplete="off" aria-label={tr("Destination", "Destination")} style={bare ? { ...inputStyle, height: 52, border: "none", background: "transparent", fontSize: 16 } : inputStyle} />
             {open && (
                     <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radius, zIndex: 9999, overflow: "hidden", boxShadow: T.shadowMd }}>
                       {results.map((d, i) => (
@@ -738,7 +734,7 @@ function ProfileForm({ me, onSave, onCancel }) {
                   const on = f.lookingFor.includes(val);
                   return (
                     <button key={val} aria-pressed={on} onClick={() => set({ lookingFor: on ? f.lookingFor.filter(x => x !== val) : [...f.lookingFor, val] })}
-                            style={{ padding: "8px 16px", fontSize: 14, borderRadius: 99, background: on ? T.navy : T.bgCard, color: on ? T.accentFg : T.text, border: `1px solid ${on ? T.navy : T.borderStrong}`, cursor: "pointer" }}>
+                            style={{ padding: "8px 16px", fontSize: 14, borderRadius: T.radius, background: on ? T.navy : T.bgCard, color: on ? T.accentFg : T.text, border: `1px solid ${on ? T.navy : T.borderStrong}`, cursor: "pointer" }}>
                       {text}
                     </button>
                   );
@@ -784,7 +780,6 @@ export default function App() {
     const [matches, setMatches] = useState([]);
     const [secondMatches, setSecondMatches] = useState([]);
     const [alumni, setAlumni] = useState({ main: [], second: [] });   // anciens de mes destinations
-    const [stats, setStats] = useState(null); // null tant que les chiffres chargent
     const [destPreview, setDestPreview] = useState({ count: 0, initials: [] });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -820,10 +815,6 @@ export default function App() {
 
   useEffect(() => {
         fetch("/api/map").then(r => (r.ok ? r.json() : Promise.reject())).then(d => setMapCities(d.cities || [])).catch(() => setMapCities([]));
-  }, []);
-
-  useEffect(() => {
-        getStats().then(setStats).catch(() => setStats({ total: "—", countries: "—" }));
   }, []);
 
   function step1Valid() { return form.firstName.trim() && form.lastName.trim() && form.email.endsWith(DOMAIN) && form.consent; }
@@ -939,7 +930,7 @@ export default function App() {
   // Chaque écran, puis la barre d'onglets du téléphone
   // Connecté : l'accueil, c'est directement son espace (une seule page à comprendre)
   const view = ((screen) => {
-  // Accroche de l'accueil : destination tapée ou ville touchée sur le globe
+  // Accueil : destination tapée ou ville touchée dans la liste
   function pickHome(d) {
         const city = (mapCities || []).find(c => c.city === d.city && c.country === d.country);
         const pick = { dest: d, cityCount: city?.count || 0, schoolCount: 0, initials: [] };
@@ -956,145 +947,70 @@ export default function App() {
               return go("register");
         }
         if (d?.school) setForm(f => ({ ...f, ...pickerState(null), destQuery: `${d.school} – ${cityName(d.city)}`, destination: { school: d.school, city: d.city, country: d.country } }));
+        // Ville choisie sans école : la recherche de l'inscription est déjà lancée
+        else if (d?.city) setForm(f => ({ ...f, ...pickerState(null), destQuery: cityName(d.city) }));
         go("register");
   }
 
   // ── HOME ──
-  if (screen === "home" && registered) {
-        // Accueil personnel : destination, matchs, préparation, globe centré sur sa ville
-        const prog = departProgress(registered);
-        const firstNames = matches.slice(0, 3).map(m => m.firstName).join(", ");
-        const tile = { display: "block", width: "100%", textAlign: "left", padding: "18px 20px", background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, cursor: "pointer" };
-        return (
-          <Page go={go} registered={registered} width={1160} center>
-            <div className="tpo-hero">
-              <div>
-                <p style={{ fontSize: 14, color: T.muted, margin: "0 0 6px" }}>{tr("Bon retour", "Welcome back")}</p>
-                <h1 style={{ fontFamily: T.serif, fontSize: "clamp(32px, 5vw, 46px)", fontWeight: 600, color: T.text, margin: "0 0 24px", lineHeight: 1.1, letterSpacing: "-0.8px" }}>
-                  {tr("Bonjour", "Hi")} {registered.firstName}
-                </h1>
-                <DestinationBanner T={T} me={registered} compact />
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 12 }}>
-                  <button onClick={() => go("matches", "matchs")} style={tile}>
-                    <span style={{ display: "block", fontSize: 13, color: T.muted }}>{tr("Mes matchs", "My matches")}</span>
-                    <span style={{ display: "block", fontSize: 28, fontWeight: 600, color: T.text, lineHeight: 1.2, margin: "4px 0" }}>{matches.length}</span>
-                    <span style={{ display: "block", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{matches.length ? firstNames : tr("Partage le lien aux autres étudiants", "Share the link with other students")}</span>
-                  </button>
-                  <button onClick={() => go("matches", "depart")} style={tile}>
-                    <span style={{ display: "block", fontSize: 13, color: T.muted }}>{tr("Mon départ", "My departure")}</span>
-                    <span style={{ display: "block", fontSize: 28, fontWeight: 600, color: T.text, lineHeight: 1.2, margin: "4px 0" }}>{prog.done}<span style={{ fontSize: 16, color: T.faint }}> / {prog.total}</span></span>
-                    <span style={{ display: "block", height: 4, background: T.bgHover, borderRadius: 2, marginTop: 8 }}><span style={{ display: "block", height: 4, width: `${(prog.done / prog.total) * 100}%`, background: T.navy, borderRadius: 2 }} /></span>
-                  </button>
-                </div>
-                <button onClick={() => go("matches")} style={{ ...btnPrimary(), width: "auto", padding: "14px 28px", marginTop: 24 }}>{tr("Aller à mon espace", "Go to my space")}</button>
-              </div>
-              <HomeGlobe T={T} cities={mapCities} myDest={registered.destination} onPick={() => go("map")} onOpenMap={() => go("map")} />
-            </div>
-          </Page>
-        );
-  }
-
-  // Page d'accueil (inscription / connexion) ; « welcome » = clic sur le logo, même connecté
+  // Page d'accueil ; « welcome » = clic sur le logo, même connecté
   if (screen === "home" || screen === "welcome") {
-        const pick = homePick;
-        const avatars = pick ? (pick.initials.length ? pick.initials : ["AM", "LB", "TR", "JC", "SD"]).slice(0, Math.min(5, Math.max(pick.cityCount, pick.initials.length))) : [];
+        const pick = homePick, intern = homeTrip === "internship";
+        const typed = homeQuery.trim();
+        const manual = !intern && !pick && typed.length >= 3 && getResults(typed).length === 0;
+        // « Rechercher » : la ville si on a tapé son nom, sinon le premier résultat
+        function search() {
+              if (pick || typed.length < 2) return;
+              const n = norm(typed), city = DESTINATIONS.find(d => norm(d.city) === n || norm(cityEn(d.city)) === n);
+              const found = intern ? getCityResults(typed, mapCities)[0] : city ? { city: city.city, country: city.country } : getResults(typed)[0];
+              if (found) pickHome(found);
+        }
+        const link = { background: "none", border: "none", padding: 0, fontSize: 15, color: T.accent, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer", textAlign: "left" };
         return (
-          <Page go={go} registered={registered} width={1160} center>
-            <div className="tpo-hero">
-              <div>
-                <h1 style={{ fontFamily: T.serif, fontStretch: "125%", fontSize: "clamp(38px, 5.6vw, 72px)", fontWeight: 600, color: T.text, margin: "0 0 18px", lineHeight: 1.02, letterSpacing: "-0.03em" }}>
-                  {tr("Tu pars où\u00a0?", "Where are you going?")}
+          <Page go={go} registered={registered} width={1072}>
+                <h1 style={{ fontSize: "clamp(28px, 4vw, 38px)", fontWeight: 700, color: T.text, margin: "0 0 8px", lineHeight: 1.15, letterSpacing: "-0.015em" }}>
+                  {tr("Qui d'emlyon part au même endroit que toi\u00a0?", "Who from emlyon is going to the same place as you?")}
                 </h1>
-                <p style={{ fontSize: "clamp(18px, 2vw, 21px)", color: T.muted, margin: "0 0 28px", lineHeight: 1.5, maxWidth: 460, letterSpacing: "-0.01em" }}>
-                  {tr("Échange ou stage, toutes promos : trouve les étudiants emlyon qui partent au même endroit que toi.", "Exchange or internship, any year: find the emlyon students going to the same place as you.")}
+                <p style={{ fontSize: "clamp(16px, 2vw, 18px)", color: T.muted, margin: "0 0 24px" }}>
+                  {tr("Cherche ta ville, inscris-toi, et écris-leur sur WhatsApp avant de partir.", "Find your city, sign up, and message them on WhatsApp before you leave.")}
                 </p>
-
-                {/* Accroche : on tape sa destination et on voit tout de suite qui y part (avant de s'inscrire) */}
-                <div style={{ maxWidth: 460, margin: "0 0 18px" }}>
-                  <div role="group" aria-label={tr("Type de départ", "Type of trip")} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, padding: 4, borderRadius: 99, background: T.bgSoft, margin: "0 0 16px" }}>
-                    {[["exchange", tr("En échange", "On exchange")], ["internship", tr("En stage", "Internship")]].map(([v, l]) => (
-                      <button key={v} type="button" aria-pressed={homeTrip === v} onClick={() => { if (homeTrip !== v) { setHomeTrip(v); setHomeQuery(""); setHomePick(null); } }}
-                              style={{ padding: "10px 12px", border: "none", borderRadius: 99, cursor: "pointer", fontSize: 15, fontWeight: 600, background: homeTrip === v ? T.accent : "transparent", color: homeTrip === v ? T.accentFg : T.muted, boxShadow: "none" }}>{l}</button>
-                    ))}
+                <form className="tpo-search" onSubmit={e => { e.preventDefault(); search(); }}>
+                  <div className="tpo-search-q">
+                    <DestSearch key={homeTrip} bare value={homeQuery} cityMode={intern} cities={mapCities} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
                   </div>
-                  <label style={{ display: "block", fontSize: 15, fontWeight: 600, color: T.text, margin: "0 0 8px" }}>{homeTrip === "internship" ? tr("Tape la ville de ton stage", "Type your internship city") : tr("Tape ta destination", "Type your destination")}</label>
-                  <DestSearch key={homeTrip} value={homeQuery} cityMode={homeTrip === "internship"} cities={mapCities} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
-                  {homeTrip === "exchange" && !pick && homeQuery.trim().length >= 3 && getResults(homeQuery.trim()).length === 0 && (
-                    <button type="button" onClick={() => { setForm(f => ({ ...f, ...pickerState(null), manualSchool: true, orgName: homeQuery.trim() })); setDestPreview({ count: 0, initials: [] }); go("register"); }}
-                            style={{ background: "none", border: "none", padding: 0, marginTop: 10, fontSize: 14, color: T.accent, cursor: "pointer", textAlign: "left" }}>
-                      {tr("Ton école n'est pas dans la liste ? Ajoute-la à l'inscription", "School not on the list? Add it when you sign up")}
-                    </button>
-                  )}
-                </div>
-
-                {pick ? (
-                  <div className="tpo-fade" style={{ maxWidth: 460, padding: "20px 20px 18px", borderRadius: T.radiusLg, background: T.bgCard, border: `1px solid ${T.border}` }}>
-                    {pick.cityCount > 0 ? (
-                      <>
-                        <div style={{ display: "flex", marginBottom: 12 }}>
-                          {avatars.map((ini, i) => (
-                            <span key={i} aria-hidden="true" style={{ width: 34, height: 34, marginLeft: i ? -8 : 0, borderRadius: "50%", background: T.accent, color: T.accentFg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, filter: "blur(2.5px)", border: `2px solid ${T.bgCard}` }}>{ini}</span>
-                          ))}
-                        </div>
-                        <p style={{ margin: 0, fontSize: 17, color: T.text, lineHeight: 1.45 }}>
-                          {tr(<><strong style={{ fontWeight: 600 }}>{pick.cityCount} étudiant{pick.cityCount > 1 ? "s" : ""} emlyon</strong> {pick.cityCount > 1 ? "partent" : "part"} à {pick.dest.city}</>,
-                              <><strong style={{ fontWeight: 600 }}>{pick.cityCount} emlyon student{pick.cityCount > 1 ? "s" : ""}</strong> {pick.cityCount > 1 ? "are" : "is"} going to {cityName(pick.dest.city)}</>)}
-                        </p>
-                        {pick.dest.school && pick.schoolCount > 0 && (
-                          <p style={{ margin: "2px 0 0", fontSize: 14, color: T.muted }}>{tr(`dont ${pick.schoolCount} à ${pick.dest.school}`, `including ${pick.schoolCount} at ${pick.dest.school}`)}</p>
-                        )}
-                      </>
-                    ) : (
-                      <p style={{ margin: 0, fontSize: 17, color: T.text, lineHeight: 1.45 }}>
-                        {tr(`Personne n'est encore inscrit à ${pick.dest.city}. Sois le premier : on te prévient dès que quelqu'un te rejoint.`, `Nobody has signed up for ${cityName(pick.dest.city)} yet. Be the first: we'll let you know when someone joins.`)}
-                      </p>
-                    )}
-                    <button onClick={() => startRegister(pick.dest)} style={{ ...btnPrimary(), marginTop: 16 }}>
-                      {pick.cityCount > 0 ? tr("Voir qui part", "See who's going") : tr("M'inscrire", "Sign up")}
-                    </button>
-                    <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint, textAlign: "center" }}>
-                      {tr("1 minute, avec ton adresse emlyon · ", "1 minute, with your emlyon email · ")}
-                      <button onClick={() => go("lookup")} style={{ background: "none", border: "none", padding: 0, fontSize: 13, color: T.accent, cursor: "pointer" }}>{tr("J'ai déjà un compte", "I already have an account")}</button>
-                    </p>
-                  </div>
-                ) : (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: 12, maxWidth: 460 }}>
-                  <button onClick={() => startRegister(null)}
-                          style={{ ...btnPrimary(), padding: "14px 18px", textAlign: "left" }}>
-                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je m'inscris", "Sign up")}</span>
-                    <span style={{ display: "block", fontSize: 13, fontWeight: 400, opacity: 0.85, marginTop: 2 }}>{tr("C'est ma première visite", "It's my first visit")}</span>
+                  <select aria-label={tr("Type de départ", "Type of trip")} value={homeTrip} onChange={e => { setHomeTrip(e.target.value); setHomeQuery(""); setHomePick(null); }}>
+                    <option value="exchange">{tr("En échange", "On exchange")}</option>
+                    <option value="internship">{tr("En stage", "Internship")}</option>
+                  </select>
+                  <button type="submit">{tr("Rechercher", "Search")}</button>
+                </form>
+                {manual && (
+                  <button type="button" onClick={() => { setForm(f => ({ ...f, ...pickerState(null), manualSchool: true, orgName: typed })); setDestPreview({ count: 0, initials: [] }); go("register"); }} style={{ ...link, marginTop: 12 }}>
+                    {tr("Ton école n'est pas dans la liste ? Ajoute-la à l'inscription", "School not on the list? Add it when you sign up")}
                   </button>
-                  <button onClick={() => go("lookup")}
-                          style={{ ...btnSecondary, padding: "13px 18px", textAlign: "left", borderColor: T.accent }}>
-                    <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je me connecte", "Log in")}</span>
-                    <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: T.muted, marginTop: 2 }}>{tr("Je suis déjà inscrit", "I've already signed up")}</span>
-                  </button>
-                </div>
                 )}
-
-                {/* Comment ça marche, en 3 étapes */}
-                <ol style={{ listStyle: "none", padding: 0, margin: "28px 0 0", display: "flex", flexDirection: "column", gap: 12, maxWidth: 460 }}>
-                  {[
-                    tr("Inscris-toi avec ton email emlyon", "Sign up with your emlyon email"),
-                    tr("Indique où tu pars", "Say where you're going"),
-                    tr("Contacte tes matchs sur WhatsApp", "Message your matches on WhatsApp"),
-                  ].map((title, i) => (
-                    <li key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                      <span aria-hidden="true" style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 11, background: T.accentSoft, color: T.accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                          <path d={["M4 6h16v12H4zM4 7l8 6 8-6", "M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10zM12 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"][i]} />
-                        </svg>
-                      </span>
-                      <span style={{ fontSize: 16, fontWeight: 500, color: T.text }}>{title}</span>
-                    </li>
-                  ))}
-                </ol>
-
-              </div>
-              <div className="tpo-hero-globe">
-                <HomeGlobe T={T} cities={mapCities} stats={stats} focus={pick?.dest || null} onPick={c => pickHome({ city: c.city, country: c.country })} onOpenMap={() => go("map")} />
-              </div>
-            </div>
+                {pick && (
+                  <div id="tpo-pick" role="status" style={{ maxWidth: 720, marginTop: 16, padding: "18px 20px", borderRadius: T.radius, background: T.bgSoft, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px 24px" }}>
+                    <div style={{ flex: "1 1 280px" }}>
+                      <p style={{ margin: 0, fontSize: 18, fontWeight: 600, color: T.text, lineHeight: 1.35 }}>
+                        {pick.cityCount > 0
+                          ? tr(`${pick.cityCount} étudiant${pick.cityCount > 1 ? "s" : ""} emlyon ${pick.cityCount > 1 ? "partent" : "part"} à ${pick.dest.city}`, `${pick.cityCount} emlyon student${pick.cityCount > 1 ? "s are" : " is"} going to ${cityName(pick.dest.city)}`)
+                          : tr(`Personne n'est encore inscrit à ${pick.dest.city}`, `Nobody has signed up for ${cityName(pick.dest.city)} yet`)}
+                      </p>
+                      <p style={{ margin: "4px 0 0", fontSize: 15, color: T.muted }}>
+                        {pick.cityCount === 0 ? tr("Inscris-toi : on te prévient dès que quelqu'un te rejoint.", "Sign up: we'll let you know when someone joins.")
+                          : pick.dest.school && pick.schoolCount > 0 ? tr(`dont ${pick.schoolCount} à ${pick.dest.school}`, `including ${pick.schoolCount} at ${pick.dest.school}`)
+                          : tr("Inscris-toi pour voir leurs noms. Ça prend une minute.", "Sign up to see their names. It takes a minute.")}
+                      </p>
+                    </div>
+                    {registered
+                      ? <button onClick={() => go("map")} style={{ ...btnPrimary(), width: "auto" }}>{tr("Voir sur la carte", "See on the map")}</button>
+                      : <button onClick={() => startRegister(pick.dest)} style={{ ...btnPrimary(), width: "auto" }}>{tr("M'inscrire", "Sign up")}</button>}
+                  </div>
+                )}
+                <div style={{ marginTop: 40 }}>
+                  <Cities T={T} cities={mapCities} onPick={c => { pickHome({ city: c.city, country: c.country }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+                </div>
           </Page>
         );
   }

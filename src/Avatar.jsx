@@ -12,7 +12,7 @@ export function Avatar({ name = "", photo = null, size = 44 }) {
     return <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} style={{ ...box, objectFit: "cover", background: "#eef1f4" }} />;
   }
   return (
-    <div style={{ ...box, background: avatarColor(name.replace(/\s+/g, "")), color: "#0a1442", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: Math.round(size * 0.32) }}>
+    <div style={{ ...box, background: avatarColor(name.replace(/\s+/g, "")), color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: Math.round(size * 0.32) }}>
       {initials}
     </div>
   );
