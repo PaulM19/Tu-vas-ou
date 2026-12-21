@@ -93,13 +93,13 @@ export function DestinationBanner({ T, me, trip: tripData = null, stats = null, 
           <div style={{
                  position: "relative", overflow: "hidden", color: "#fff", borderRadius: T.radiusLg, padding: compact ? "28px 24px 24px" : "clamp(28px, 5vw, 40px) clamp(22px, 4vw, 36px) 28px", minHeight: compact ? 190 : 300,
                  display: "flex", flexDirection: "column",
-                 backgroundColor: T.navy,
+                 backgroundColor: T.bgHover,
                  // Photo de la ville sous un voile bleu marine, plus dense à gauche pour garder le texte lisible
-                 backgroundImage: photo ? `linear-gradient(90deg, rgba(0,0,0,0.90) 0%, rgba(0,0,0,0.62) 50%, rgba(0,0,0,0.22) 100%), linear-gradient(0deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 45%), url("${photo.src}")` : "linear-gradient(135deg, #1d1d1f 0%, #3a3a3c 100%)",
+                 backgroundImage: photo ? `linear-gradient(90deg, rgba(10,20,66,0.94) 0%, rgba(10,20,66,0.66) 50%, rgba(10,20,66,0.14) 100%), linear-gradient(0deg, rgba(10,20,66,0.72) 0%, rgba(10,20,66,0) 50%), url("${photo.src}")` : "linear-gradient(135deg, #1c2e7a 0%, #3a5bc0 100%)",
                  backgroundSize: "cover", backgroundPosition: "center",
                }}>
-            <p style={{ margin: "0 0 10px", fontSize: 13, letterSpacing: "0.4px", textTransform: "uppercase", color: "rgba(255,255,255,0.7)" }}>{trip === "internship" ? tr("Ton stage", "Your internship") : trip === "freemover" ? tr("Ta destination · Freemover", "Your destination · Freemover") : tr("Ta destination", "Your destination")}{badge && <span style={{ color: T.gold }}> · {badge}</span>}</p>
-            <p style={{ margin: "0 0 6px", fontFamily: T.serif, fontWeight: 600, fontSize: compact ? 28 : "clamp(34px, 6vw, 48px)", lineHeight: 1.1, textShadow: "0 1px 12px rgba(0,0,0,0.4)" }}>{cityName(dest.city)}</p>
+            <p style={{ margin: "0 0 10px", fontSize: 14, color: "rgba(255,255,255,0.85)" }}>{trip === "internship" ? tr("Ton stage", "Your internship") : trip === "freemover" ? tr("Ta destination · Freemover", "Your destination · Freemover") : tr("Ta destination", "Your destination")}{badge && <span style={{ color: T.gold }}>, {badge.charAt(0).toLowerCase() + badge.slice(1)}</span>}</p>
+            <p style={{ margin: "0 0 6px", fontFamily: T.serif, fontWeight: 600, fontStretch: "125%", letterSpacing: "-0.02em", fontSize: compact ? "clamp(30px, 5vw, 44px)" : "clamp(34px, 6vw, 52px)", lineHeight: 1.1, textShadow: "0 1px 12px rgba(0,0,0,0.4)" }}>{cityName(dest.city)}</p>
             <p style={{ margin: "0 0 20px", fontSize: 15, color: "rgba(255,255,255,0.85)" }}>{dest.school}, {countryName(dest.country)}</p>
             <p style={{ margin: 0, fontSize: 14, color: T.gold }}>{departure(t.semester, trip, t.academicYear || me.academicYear || 2026)}</p>
             {stats && stats.length > 0 && (
@@ -266,7 +266,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                       {tr("Reste visible comme ancien : les futurs étudiants pourront te demander conseil sur WhatsApp.", "Stay visible as an alumnus: future students will be able to ask you for advice on WhatsApp.")}
                     </p>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <button onClick={() => answerAlumni(true)} disabled={mapBusy} style={{ padding: "9px 16px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Oui, je reste ancien", "Yes, keep me as alumni")}</button>
+                      <button onClick={() => answerAlumni(true)} disabled={mapBusy} style={{ padding: "9px 16px", background: T.navy, color: T.accentFg, border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Oui, je reste ancien", "Yes, keep me as alumni")}</button>
                       <button onClick={() => answerAlumni(false)} style={{ padding: "9px 16px", background: "transparent", color: T.muted, border: "none", fontSize: 14, cursor: "pointer" }}>{tr("Non merci", "No thanks")}</button>
                     </div>
                   </div>
@@ -279,7 +279,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                       const on = t.key === cur.key;
                       return (
                         <button key={t.key} role="tab" aria-selected={on} onClick={() => setTripKey(t.key)}
-                                style={{ padding: "8px 16px", border: "none", borderRadius: 99, cursor: "pointer", fontSize: 14, fontWeight: on ? 500 : 400, background: on ? T.bgCard : "transparent", color: on ? T.text : T.muted, boxShadow: on ? "0 1px 3px rgba(0,0,0,0.12)" : "none", whiteSpace: "nowrap" }}>
+                                style={{ padding: "8px 16px", border: "none", borderRadius: 99, cursor: "pointer", fontSize: 14, fontWeight: on ? 500 : 400, background: on ? T.accent : "transparent", color: on ? T.accentFg : T.muted, whiteSpace: "nowrap" }}>
                           {TRIP[t.tripType] || TRIP.exchange} · {cityName(t.destination.city)}
                         </button>
                       );
@@ -310,7 +310,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                           <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted }}>{cityName(r.city)} · {r.school}</p>
                         </div>
                         <LinkedinButton url={r.linkedin} size={34} />
-                        <button onClick={() => answer(r, true)} style={{ padding: "8px 14px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Accepter", "Accept")}</button>
+                        <button onClick={() => answer(r, true)} style={{ padding: "8px 14px", background: T.navy, color: T.accentFg, border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Accepter", "Accept")}</button>
                         <button onClick={() => answer(r, false)} style={{ padding: "8px 10px", background: "none", color: T.muted, border: "none", fontSize: 14, cursor: "pointer" }}>{tr("Refuser", "Decline")}</button>
                       </div>
                     ))}
@@ -358,7 +358,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
 
               {/* ── PROFIL : une carte compacte à droite ── */}
               <div className="tpo-space-col">
-              <aside id="sec-profil" style={{ scrollMarginTop: 100, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, padding: 20 }}>
+              <aside id="sec-profil" style={{ scrollMarginTop: 100, border: `1px solid ${T.border}`, background: T.bgCard, borderRadius: T.radiusLg, padding: 20 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 12 }}>
                   <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: T.text }}>{tr("Mon profil", "My profile")}</h2>
                   {!editing && <button onClick={() => { setEditing(true); setSaved(false); }} style={textBtn}>{tr("Modifier", "Edit")}</button>}
@@ -377,8 +377,8 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                         <div style={{ minWidth: 0 }}>
                           <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: T.text }}>{me.firstName} {me.lastName}</p>
                           {me.linkedin
-                            ? <a href={me.linkedin} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "#0A66C2" }}>{tr("Mon LinkedIn", "My LinkedIn")}</a>
-                            : <button onClick={() => { setEditing(true); setSaved(false); }} style={{ ...textBtn, fontSize: 13, color: "#0A66C2" }}>+ {tr("Ajouter mon LinkedIn", "Add my LinkedIn")}</button>}
+                            ? <a href={me.linkedin} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: T.accent }}>{tr("Mon LinkedIn", "My LinkedIn")}</a>
+                            : <button onClick={() => { setEditing(true); setSaved(false); }} style={{ ...textBtn, fontSize: 13, color: T.accent }}>+ {tr("Ajouter mon LinkedIn", "Add my LinkedIn")}</button>}
                         </div>
                       </div>
                       {me.linkedinLogin && !me.photo && (
@@ -438,7 +438,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                   <div style={{ marginTop: 14 }}>
                     <p style={{ margin: "0 0 10px", fontSize: 14, color: T.text, lineHeight: 1.5 }}>{tr("Supprimer ton compte ? C'est définitif.", "Delete your account? This can't be undone.")}</p>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <button onClick={onDelete} style={{ padding: "8px 14px", background: T.red, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 13, fontWeight: 500, cursor: "pointer" }}>{tr("Supprimer", "Delete")}</button>
+                      <button onClick={onDelete} style={{ padding: "8px 14px", background: T.red, color: T.accentFg, border: "none", borderRadius: T.radius, fontSize: 13, fontWeight: 500, cursor: "pointer" }}>{tr("Supprimer", "Delete")}</button>
                       <button onClick={() => setConfirmDelete(false)} style={{ padding: "8px 14px", background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 13, cursor: "pointer" }}>{tr("Annuler", "Cancel")}</button>
                     </div>
                   </div>
@@ -446,7 +446,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
               </aside>
 
               {/* ── EN DIRECT DE LA PROMO ── */}
-              <div style={{ marginTop: 20, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, padding: 20 }}>
+              <div style={{ marginTop: 20, border: `1px solid ${T.border}`, background: T.bgCard, borderRadius: T.radiusLg, padding: 20 }}>
                 <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 600, color: T.text }}>{tr("En direct d'emlyon", "Live from emlyon")}</h2>
                 <p style={{ margin: "0 0 10px", fontSize: 13, color: T.muted }}>{tr("Les derniers inscrits", "Latest sign-ups")}</p>
                 {community === null ? (
@@ -465,7 +465,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
               </div>
 
               {/* ── BIENTÔT SUR LE SITE ── */}
-              <div style={{ marginTop: 20, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, padding: 20 }}>
+              <div style={{ marginTop: 20, border: `1px solid ${T.border}`, background: T.bgCard, borderRadius: T.radiusLg, padding: 20 }}>
                 <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 600, color: T.text }}>{tr("Bientôt sur le site", "Coming soon")}</h2>
                 <p style={{ margin: "0 0 12px", fontSize: 13, color: T.muted }}>{tr("Dis-nous ce qui t'intéresse, on le construit en priorité", "Tell us what you want, we'll build it first")}</p>
                 {UPCOMING.map(u => {
@@ -477,7 +477,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                       <p style={{ margin: "0 0 12px", fontSize: 14, color: T.muted, lineHeight: 1.5 }}>{tr(...u.sub)}</p>
                       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                         <button onClick={() => toggleInterest(u.id)} disabled={!community} aria-pressed={on}
-                                style={{ padding: "8px 14px", borderRadius: 99, fontSize: 14, cursor: "pointer", background: on ? T.navy : T.bgCard, color: on ? "#fff" : T.text, border: `1px solid ${on ? T.navy : T.borderStrong}` }}>
+                                style={{ padding: "8px 14px", borderRadius: 99, fontSize: 14, cursor: "pointer", background: on ? T.navy : T.bgCard, color: on ? T.accentFg : T.text, border: `1px solid ${on ? T.navy : T.borderStrong}` }}>
                           {on ? tr("Ça m'intéresse ✓", "I'm interested ✓") : tr("Ça m'intéresse", "I'm interested")}
                         </button>
                         {n > 0 && <span style={{ fontSize: 13, color: T.faint }}>{n} {n > 1 ? tr("intéressés", "interested") : tr("intéressé", "interested")}</span>}

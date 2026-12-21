@@ -9,7 +9,20 @@ import land110 from "world-atlas/land-110m.json"; // contours des terres, Natura
 // cities : [{ city, country, n, lng, lat }] · se fait tourner au doigt / à la souris, zoom molette / pincement.
 const LAND = feature(land110, land110.objects.land);
 
-const RED = "#0071e3";
+const RED = "#b5e3ff";
+const LYON = [4.85, 45.76];
+const REDUCED = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Trajectoire Lyon → ville : points au sol + hauteur (plus la ville est loin, plus l'arc est haut)
+const arcs = new Map();
+function arcTo(c) {
+  const key = `${c.lng},${c.lat}`;
+  if (!arcs.has(key)) {
+    const d = geoDistance(LYON, [c.lng, c.lat]), at = geoInterpolate(LYON, [c.lng, c.lat]);
+    const n = Math.max(12, Math.round(d * 26)), top = Math.min(0.19, 0.03 + d * 0.09);
+    arcs.set(key, d < 0.01 ? [] : Array.from({ length: n + 1 }, (_, i) => [at(i / n), 1 + top * Math.sin((Math.PI * i) / n)]));
+  }
+  return arcs.get(key);
+}
 const DEG = 180 / Math.PI;
 
 // Charge l'image de la Terre une seule fois et garde ses pixels
@@ -26,12 +39,12 @@ function loadTexture() {
         resolve({ w: img.width, h: img.height, px: new Uint32Array(x.getImageData(0, 0, img.width, img.height).data.buffer) });
       };
       img.onerror = reject;
-      img.src = "/earth.jpg";
+      img.src = "/orbit.jpg";
     });
   }
   return texturePromise;
 }
-const MINE = "#1d1d1f";
+const MINE = "#ffd0a6";
 
 // zoomable : molette / pincement pour zoomer (désactivé sur l'accueil pour ne pas bloquer le défilement)
 // touchAction : "none" en plein écran ; "pan-y" sur l'accueil (glisser vertical = défiler la page)
@@ -93,7 +106,7 @@ export default function Globe({ cities, isMine, selected, onSelect, zoomable = t
           const z = Math.sqrt(1 - r2);
           idx.push(j * bw + i); xs.push(x); ys.push(y); zs.push(z);
           const lambert = Math.max(0, x * L[0] + y * L[1] + z * L[2]);
-          shade.push(Math.min(1.12, 0.38 + 0.8 * lambert)); // côté nuit assombri, jamais complètement noir
+          shade.push(Math.min(1.12, 0.5 + 0.7 * lambert)); // côté nuit assombri, jamais complètement noir
         }
       }
       geo = { bw, bh, R, idx: Int32Array.from(idx), x: Float32Array.from(xs), y: Float32Array.from(ys), z: Float32Array.from(zs), shade: Float32Array.from(shade) };
@@ -113,7 +126,7 @@ export default function Globe({ cities, isMine, selected, onSelect, zoomable = t
         const v = (90 - lat * DEG) / 180;
         const c = tp[Math.min(th - 1, (v * th) | 0) * tw + ((u * tw) | 0)];
         const f = shade[k];
-        const r = Math.min(255, (c & 255) * f), g = Math.min(255, ((c >> 8) & 255) * f), b = Math.min(255, ((c >> 16) & 255) * f);
+        const r = Math.min(255, (c & 255) * f), g = Math.min(255, ((c >> 8) & 255) * f), b = Math.min(255, ((c >> 16) & 255) * (0.42 + 0.58 * f)); // l'ombre reste bleue
         out[idx[k]] = 0xff000000 | (b << 16) | (g << 8) | r;
       }
       bctx.putImageData(img, 0, 0);
@@ -135,50 +148,78 @@ export default function Globe({ cities, isMine, selected, onSelect, zoomable = t
       if (!visible || document.hidden) { raf = requestAnimationFrame(draw); return; }
       const s = state.current;
       if (s.anim) s.anim(now);
-      else if (!s.dragging && now > s.idleUntil) s.rotate = [s.rotate[0] + 0.08, s.rotate[1]];
+      else if (!REDUCED && !s.dragging && now > s.idleUntil) s.rotate = [s.rotate[0] + 0.08, s.rotate[1]];
 
-      const base = Math.min(w, h) / 2 - 28;
+      const base = (Math.min(w, h) / 2) * 0.83; // marge pour le halo et les trajectoires
       projection.scale(base * s.scale).translate([w / 2, h / 2]).rotate(s.rotate);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
       const R = base * s.scale, cx = w / 2, cy = h / 2;
       // Halo de l'atmosphère autour de la Terre
-      const glow = ctx.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.12);
-      glow.addColorStop(0, "rgba(120,180,255,0.45)"); glow.addColorStop(1, "rgba(120,180,255,0)");
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, R * 1.12, 0, Math.PI * 2); ctx.fill();
+      const glow = ctx.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.14);
+      glow.addColorStop(0, "rgba(140,205,255,0.55)"); glow.addColorStop(1, "rgba(140,205,255,0)");
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, R * 1.14, 0, Math.PI * 2); ctx.fill();
 
       if (tex) {
         renderEarth(s.rotate, R);
       } else {
         // En attendant l'image : océan bleu et continents verts
-        ctx.beginPath(); path({ type: "Sphere" }); ctx.fillStyle = "#1b4f8a"; ctx.fill();
-        ctx.beginPath(); path(LAND); ctx.fillStyle = "#5f7f4a"; ctx.fill();
+        ctx.beginPath(); path({ type: "Sphere" }); ctx.fillStyle = "#0d1b5c"; ctx.fill();
+        ctx.beginPath(); path(LAND); ctx.fillStyle = "#3a5bc0"; ctx.fill();
       }
       // Reflet léger et bord de l'atmosphère
       const sheen = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R);
       sheen.addColorStop(0, "rgba(255,255,255,0.10)"); sheen.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = sheen; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.strokeStyle = "rgba(160,205,255,0.55)"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.strokeStyle = "rgba(200,235,255,0.75)"; ctx.lineWidth = 1.2; ctx.stroke();
 
       // Villes (seulement la face visible)
       const { cities: list, isMine: mineFn, selected: sel } = propsRef.current;
       const center = [-s.rotate[0], -s.rotate[1]];
       const max = Math.max(1, ...list.map(c => c.n));
       const k = Math.pow(s.scale, 0.5);
+      // Trajectoires depuis Lyon, avec une lumière qui voyage le long de chacune
+      const focusOn = sel || list.find(mineFn);
+      const lift = ([p, hgt]) => {
+        const [px, py] = projection(p), x = cx + (px - cx) * hgt, y = cy + (py - cy) * hgt;
+        // Caché seulement si le point est derrière la Terre
+        return geoDistance(p, center) < Math.PI / 2 || Math.hypot(x - cx, y - cy) > R ? [x, y] : null;
+      };
+      ctx.lineCap = "round";
+      list.forEach((c, i) => {
+        if (c.lng == null) return;
+        const pts = arcTo(c), n = pts.length - 1;
+        if (n < 1) return;
+        const on = focusOn && focusOn.city === c.city && focusOn.country === c.country;
+        const stroke = (from, to, color, width, alpha) => {
+          ctx.beginPath(); let pen = false;
+          for (let j = Math.max(0, from); j <= Math.min(n, to); j++) {
+            const q = lift(pts[j]);
+            if (!q) { pen = false; continue; }
+            pen ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); pen = true;
+          }
+          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha; ctx.stroke(); ctx.globalAlpha = 1;
+        };
+        stroke(0, n, on ? MINE : RED, on ? 2.2 : 0.9, on ? 0.95 : focusOn ? 0.16 : 0.34);
+        if (!REDUCED && (on || !focusOn)) {
+          const head = (((now / 3400 + i * 0.37) % 1.5) * (n + 4)) | 0; // une pause entre deux passages
+          stroke(head - 3, head, "#ffffff", on ? 3 : 1.8, 0.9);
+        }
+      });
       s.hits = [];
       const ordered = [...list].sort((a, b) => (mineFn(a) - mineFn(b)) || (a.n - b.n));
       for (const c of ordered) {
         if (c.lng == null || geoDistance([c.lng, c.lat], center) > Math.PI / 2 - 0.02) continue;
         const [x, y] = projection([c.lng, c.lat]);
-        const r = (3.5 + 11 * Math.sqrt(c.n / max)) * k;
+        const r = (2.6 + 9 * Math.sqrt(c.n / max)) * k;
         const me = mineFn(c), active = sel && sel.city === c.city && sel.country === c.country;
-        if (me) { ctx.beginPath(); ctx.arc(x, y, r + 4, 0, Math.PI * 2); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke(); }
+        if (me) { ctx.beginPath(); ctx.arc(x, y, r + 4, 0, Math.PI * 2); ctx.strokeStyle = MINE; ctx.lineWidth = 1.5; ctx.stroke(); }
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = me ? MINE : RED; ctx.globalAlpha = me || active ? 0.95 : 0.75; ctx.fill(); ctx.globalAlpha = 1;
-        ctx.lineWidth = active ? 2.5 : 1.5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+        ctx.fillStyle = me ? MINE : RED; ctx.globalAlpha = me || active ? 1 : 0.92; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.lineWidth = active ? 2.5 : 1.5; ctx.strokeStyle = "#0a1442"; ctx.stroke();
         if (r >= 10) {
-          ctx.fillStyle = "#fff"; ctx.font = `600 ${Math.round(r * 0.9)}px -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif`;
+          ctx.fillStyle = "#0a1442"; ctx.font = `600 ${Math.round(r * 0.9)}px 'Mona Sans Variable', Arial, sans-serif`;
           ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(c.n), x, y + 0.5);
         }
         s.hits.push({ c, x, y, r: Math.max(r, 12) });
