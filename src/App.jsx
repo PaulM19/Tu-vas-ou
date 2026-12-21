@@ -525,35 +525,51 @@ function semLabel(semester, tripType) {
     return periodLabel(semester, tripType) || semester;
 }
 
+const listedSchool = school => DESTINATIONS.find(d => norm(d.school) === norm((school || "").trim())) || null;
+// Champs libres (entreprise, université hors liste) plutôt que la liste des partenaires
+const isFreeEntry = f => f.tripType !== "exchange" || !!f.manualSchool;
 // Destination choisie dans le formulaire (ou null si incomplète)
 function pickedDestination(f) {
-    if (f.tripType === "exchange") return f.destination;
+    if (f.tripType === "exchange" && !f.manualSchool) return f.destination;
     const school = f.orgName.trim(), city = toFrCity(f.city.trim()), country = toFrCountry(f.country.trim());
-    return school && city && country ? { school, city, country } : null;
+    if (!school || !city || !country) return null;
+    if (f.tripType !== "exchange") return { school, city, country };
+    // École saisie à la main : si elle est en fait dans la liste, on prend celle de la liste (mêmes matchs)
+    return listedSchool(school) || { school, city, country, manual: true };
 }
 // État de départ du sélecteur, à partir d'un profil existant (ou vide)
 function pickerState(me) {
     const t = me?.tripType || "exchange", d = me?.destination;
+    const manualSchool = t === "exchange" && !!d && !listedSchool(d.school);
+    const free = t !== "exchange" || manualSchool;
     return {
-          tripType: t,
-          destQuery: t === "exchange" && d ? `${d.school} – ${cityName(d.city)}` : "", destination: t === "exchange" ? d || null : null,
-          orgName: t !== "exchange" ? d?.school || "" : "", city: t !== "exchange" ? d?.city || "" : "", country: t !== "exchange" ? d?.country || "" : "",
+          tripType: t, manualSchool,
+          destQuery: !free && d ? `${d.school} – ${cityName(d.city)}` : "", destination: !free ? d || null : null,
+          orgName: free ? d?.school || "" : "", city: free ? d?.city || "" : "", country: free ? d?.country || "" : "",
     };
 }
 
 function DestinationPicker({ value: f, onChange, onExchangePicked, onPlaceChange }) {
     const label = { display: "block", fontSize: 14, fontWeight: 500, color: T.text, margin: "0 0 8px" };
+    // Échange : école absente de la liste, à saisir à la main (on reprend ce qui a été tapé dans la recherche)
+    const manualBox = f.tripType === "exchange" && (
+          <label style={{ display: "flex", alignItems: "center", gap: 10, margin: "10px 0 0", fontSize: 14, color: T.text, cursor: "pointer" }}>
+            <input type="checkbox" checked={!!f.manualSchool} style={{ width: 18, height: 18, flexShrink: 0, cursor: "pointer", accentColor: T.navy }}
+                   onChange={e => onChange(e.target.checked ? { manualSchool: true, orgName: f.orgName || (f.destination ? "" : f.destQuery.trim()), destQuery: "", destination: null } : { manualSchool: false })} />
+            {tr("Mon école n'est pas dans la liste", "My school isn't on the list")}
+          </label>
+    );
     return (
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
               {TRIP_OPTIONS.map(o => <SemCard key={o.val} {...o} active={f.tripType === o.val} onClick={() => onChange({ tripType: o.val })} />)}
             </div>
-            {f.tripType === "exchange" ? (
+            {!isFreeEntry(f) ? (
               <div>
                 <label style={label}>{tr("Université partenaire", "Partner university")}</label>
                 <DestSearch value={f.destQuery} onChange={v => onChange({ destQuery: v, destination: null })}
                             onSelect={d => { onChange({ destQuery: `${d.school} – ${cityName(d.city)}`, destination: d }); onExchangePicked?.(d); }} />
-                <p style={{ margin: "6px 0 0", fontSize: 13, color: T.faint }}>{tr("Ton université n'est pas dans la liste ? Choisis « Freemover ».", "Your university isn't listed? Choose \u201cFreemover\u201d.")}</p>
+                {manualBox}
               </div>
             ) : (
               <>
@@ -561,6 +577,7 @@ function DestinationPicker({ value: f, onChange, onExchangePicked, onPlaceChange
                   <label style={label}>{f.tripType === "internship" ? tr("Entreprise", "Company") : tr("Université", "University")}</label>
                   <input value={f.orgName} onChange={e => onChange({ orgName: e.target.value })} style={inputStyle}
                          placeholder={f.tripType === "internship" ? tr("Nom de l'entreprise", "Company name") : tr("Nom de l'université", "University name")} />
+                  {manualBox}
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                   <div>
@@ -574,7 +591,7 @@ function DestinationPicker({ value: f, onChange, onExchangePicked, onPlaceChange
                   </div>
                 </div>
                 <p style={{ margin: "-8px 0 0", fontSize: 13, color: T.faint }}>
-                  {tr("Tes matchs : les étudiants emlyon dans la même ville que toi", "Your matches: emlyon students in the same city as you")}{f.tripType === "freemover" ? tr(" ou dans la même université", " or at the same university") : ""}.
+                  {tr("Tes matchs : les étudiants emlyon dans la même ville que toi", "Your matches: emlyon students in the same city as you")}{f.tripType !== "internship" ? tr(" ou dans la même université", " or at the same university") : ""}.
                 </p>
               </>
             )}
@@ -631,7 +648,7 @@ function SecondTripForm({ trip, defaultType = "internship", onSave, onCancel, on
     async function save() {
           setErr("");
           const destination = pickedDestination(f);
-          if (!destination) return setErr(f.tripType === "exchange" ? tr("Choisis ta destination dans la liste.", "Pick your destination from the list.") : tr("Indique l'université ou l'entreprise, la ville et le pays.", "Enter the university or company, the city and the country."));
+          if (!destination) return setErr(!isFreeEntry(f) ? tr("Choisis ta destination dans la liste.", "Pick your destination from the list.") : tr("Indique l'université ou l'entreprise, la ville et le pays.", "Enter the university or company, the city and the country."));
           setSaving(true);
           try { await onSave({ tripType: f.tripType, semester: f.semester, destination }); }
           catch (e) { setErr(e.message || tr("Impossible d'enregistrer. Réessaie.", "Couldn't save. Try again.")); setSaving(false); }
@@ -678,7 +695,7 @@ function ProfileForm({ me, onSave, onCancel }) {
           setErr("");
           if (!f.firstName.trim() || !f.lastName.trim()) return setErr(tr("Entre ton prénom et ton nom.", "Enter your first and last name."));
           if (!f.whatsapp.trim()) return setErr(tr("Entre ton numéro WhatsApp.", "Enter your WhatsApp number."));
-          if (!pickedDestination(f)) return setErr(f.tripType === "exchange" ? tr("Choisis ta destination dans la liste.", "Pick your destination from the list.") : tr("Indique l'université ou l'entreprise, la ville et le pays.", "Enter the university or company, the city and the country."));
+          if (!pickedDestination(f)) return setErr(!isFreeEntry(f) ? tr("Choisis ta destination dans la liste.", "Pick your destination from the list.") : tr("Indique l'université ou l'entreprise, la ville et le pays.", "Enter the university or company, the city and the country."));
           setSaving(true);
           try { await onSave(f); }
           catch (e) { setErr(e.message || tr("Impossible d'enregistrer. Réessaie.", "Couldn't save. Try again.")); setSaving(false); }
@@ -742,14 +759,14 @@ function ProfileForm({ me, onSave, onCancel }) {
 // Politique de confidentialité, version anglaise
 const PRIVACY_EN = [
     { title: "Who are we?", content: "Tu pars où ? is an app built by emlyon students for emlyon students going on an academic exchange or an internship. This project is not officially affiliated with emlyon business school." },
-    { title: "What data do we collect?", content: "When you sign up, we collect: your first and last name, your @edu.em-lyon.com email address, the type of trip (exchange, freemover or internship), your destination (university or company, city, country), your semester or period, what you're looking for (flatshare, friends…) and your WhatsApp number. For an internship or a freemover, we also store the approximate coordinates of the city, to place it on the map." },
+    { title: "What data do we collect?", content: "When you sign up, we collect: your first and last name, your @edu.em-lyon.com email address, the type of trip (exchange, freemover or internship), your destination (university or company, city, country), your semester or period, what you're looking for (flatshare, friends…) and your WhatsApp number. For an internship, a freemover or a school added by hand, we also store the approximate coordinates of the city, to place it on the map." },
     { title: "Why do we collect this data?", content: "For two reasons. First, to connect you with the other emlyon students going to the same place as you. Second, to help you settle in your city: our team draws on the experience of former students who went to the same places to find the best tips for each city (housing, transport, paperwork, daily life). Your destination, semester, what you're looking for and your contact details may be used to recommend these tips to you." },
-    { title: "Who can see my data?", content: "Your matches see your name, destination, semester, what you're looking for and your WhatsApp number. Your matches are the registered emlyon students going to the same university (or company) as you, and those in the same city when one of you is on an internship or a freemover. All logged-in emlyon students can see on the map and in the directory your first name, the initial of your last name, your school or company and your semester (see below). Other registered students can ask to connect with you from the directory: your WhatsApp is only shown to them if you accept. The project team has access to send you recommendations suited to your destination. Your email is never shown to other students. Your data is never sold or passed on to third parties." },
+    { title: "Who can see my data?", content: "Your matches see your name, destination, semester, what you're looking for and your WhatsApp number. Your matches are the registered emlyon students going to the same university (or company) as you, and those in the same city when one of you is on an internship, a freemover or at a school added by hand. All logged-in emlyon students can see on the map and in the directory your first name, the initial of your last name, your school or company and your semester (see below). Other registered students can ask to connect with you from the directory: your WhatsApp is only shown to them if you accept. The project team has access to send you recommendations suited to your destination. Your email is never shown to other students. Your data is never sold or passed on to third parties." },
     { title: "The class map", content: "The map shows where students are going. Visitors who aren't logged in only see the number of students per city. Logged-in emlyon students (address verified by a code sent by email) can click on a city to see who's going there: first name, initial of the last name, university or company, type of trip and semester. Your full last name only appears if you tick \u201cShow my full last name\u201d in your space. Your email and WhatsApp number never appear there. You're visible by default, and you can remove yourself from the map or go back to the initial at any time in your space (\u201cMy profile\u201d section)." },
     { title: "Stop receiving tips", content: "You can ask at any time to stop receiving recommendations by writing to monzatpaul@gmail.com. You stay registered and keep access to your matches." },
     { title: "How long do we keep your data?", content: "Your data is kept until the end of the academic year of your stay, or until you ask for it to be deleted. If you stay as an alumnus (\u201cStay as alumni after my stay\u201d box, ticked by default at sign-up and which you can untick at any time), your name, destination, year of your stay and WhatsApp number remain visible to students going to the same destination, until you untick the box or delete your account." },
     { title: "Your rights (GDPR)", content: "You have the right to access your data, correct it, object to its use for recommendations, remove yourself from the map and delete it at any time, via \u201cDelete my registration\u201d in your space. For any question, contact monzatpaul@gmail.com." },
-    { title: "Security", content: "Data is stored on Supabase, a secure infrastructure hosted in Europe. Your WhatsApp number is only visible to your matches, the students whose connection request you accepted, and the project team. To place an internship or freemover city on the map, only the city and country names are sent to the OpenStreetMap mapping service, with no information about you." },
+    { title: "Security", content: "Data is stored on Supabase, a secure infrastructure hosted in Europe. Your WhatsApp number is only visible to your matches, the students whose connection request you accepted, and the project team. To place the city of an internship, a freemover or a school added by hand on the map, only the city and country names are sent to the OpenStreetMap mapping service, with no information about you." },
 ];
 
 export default function App() {
@@ -1008,6 +1025,12 @@ export default function App() {
                   </div>
                   <label style={{ display: "block", fontSize: 15, fontWeight: 600, color: T.text, margin: "0 0 8px" }}>{homeTrip === "internship" ? tr("Tape la ville de ton stage", "Type your internship city") : tr("Tape ta destination", "Type your destination")}</label>
                   <DestSearch key={homeTrip} value={homeQuery} cityMode={homeTrip === "internship"} cities={mapCities} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
+                  {homeTrip === "exchange" && !pick && homeQuery.trim().length >= 3 && getResults(homeQuery.trim()).length === 0 && (
+                    <button type="button" onClick={() => { setForm(f => ({ ...f, ...pickerState(null), manualSchool: true, orgName: homeQuery.trim() })); setDestPreview({ count: 0, initials: [] }); go("register"); }}
+                            style={{ background: "none", border: "none", padding: 0, marginTop: 10, fontSize: 14, color: T.accent, cursor: "pointer", textAlign: "left" }}>
+                      {tr("Ton école n'est pas dans la liste ? Ajoute-la à l'inscription", "School not on the list? Add it when you sign up")}
+                    </button>
+                  )}
                 </div>
 
                 {pick ? (
@@ -1179,14 +1202,14 @@ export default function App() {
                 </div>
                 <div>
                   <DestinationPicker value={form}
-                    onChange={patch => { setForm(f => ({ ...f, ...patch, ...(patch.tripType && patch.tripType !== f.tripType && f.semester === "double" ? { semester: "fall" } : {}) })); if (patch.tripType) setDestPreview({ count: 0, initials: [] }); }}
+                    onChange={patch => { setForm(f => ({ ...f, ...patch, ...(patch.tripType && patch.tripType !== f.tripType && f.semester === "double" ? { semester: "fall" } : {}) })); if (patch.tripType || patch.manualSchool !== undefined) setDestPreview({ count: 0, initials: [] }); }}
                     onExchangePicked={d => getDestinationPreview(d.school).then(setDestPreview).catch(() => setDestPreview({ count: 0, initials: [] }))}
                     onPlaceChange={f => { if (f.city.trim() && f.country.trim()) getCityPreview(f.city.trim(), f.country.trim()).then(setDestPreview).catch(() => {}); }} />
-                  {pickedDestination(form) && (form.tripType === "exchange" || destPreview.count > 0) && (
+                  {pickedDestination(form) && (!isFreeEntry(form) || destPreview.count > 0) && (
                     <p style={{ margin: "10px 0 0", fontSize: 14, color: destPreview.count > 0 ? T.green : T.muted }}>
                       {destPreview.count > 0
-                        ? tr(`${destPreview.count} étudiant${destPreview.count > 1 ? "s" : ""} emlyon ${destPreview.count > 1 ? "y sont" : "y est"} déjà inscrit${destPreview.count > 1 ? "s" : ""}${form.tripType === "exchange" ? "" : ` à ${form.city.trim()}`}.`,
-                             `${destPreview.count} emlyon student${destPreview.count > 1 ? "s have" : " has"} already signed up${form.tripType === "exchange" ? " here" : ` in ${form.city.trim()}`}.`)
+                        ? tr(`${destPreview.count} étudiant${destPreview.count > 1 ? "s" : ""} emlyon ${destPreview.count > 1 ? "y sont" : "y est"} déjà inscrit${destPreview.count > 1 ? "s" : ""}${!isFreeEntry(form) ? "" : ` à ${form.city.trim()}`}.`,
+                             `${destPreview.count} emlyon student${destPreview.count > 1 ? "s have" : " has"} already signed up${!isFreeEntry(form) ? " here" : ` in ${form.city.trim()}`}.`)
                         : tr("Tu es le premier pour cette destination.", "You're the first for this destination.")}
                     </p>
                   )}
@@ -1342,14 +1365,14 @@ if (screen === "map") {
                         <p style={{ fontSize: 14, color: T.faint, margin: "0 0 48px" }}>{tr("Dernière mise à jour : novembre 2026", "Last updated: November 2026")}</p>
                   {tr([
             { title: "Qui sommes-nous ?", content: "Tu pars où ? est une application créée par des étudiants emlyon pour les étudiants emlyon qui partent en échange académique ou en stage. Ce projet n'est pas affilié officiellement à emlyon business school." },
-            { title: "Quelles données collectons-nous ?", content: "Lors de ton inscription, nous collectons : ton prénom et ton nom, ton adresse email @edu.em-lyon.com, le type de départ (échange, freemover ou stage), ta destination (université ou entreprise, ville, pays), ton semestre ou ta période, ce que tu recherches (coloc, amis…) et ton numéro WhatsApp. Pour un stage ou un freemover, nous enregistrons aussi les coordonnées approximatives de la ville, pour la placer sur la carte." },
+            { title: "Quelles données collectons-nous ?", content: "Lors de ton inscription, nous collectons : ton prénom et ton nom, ton adresse email @edu.em-lyon.com, le type de départ (échange, freemover ou stage), ta destination (université ou entreprise, ville, pays), ton semestre ou ta période, ce que tu recherches (coloc, amis…) et ton numéro WhatsApp. Pour un stage, un freemover ou une école ajoutée à la main, nous enregistrons aussi les coordonnées approximatives de la ville, pour la placer sur la carte." },
             { title: "Pourquoi collectons-nous ces données ?", content: "Pour deux raisons. D'abord, te mettre en relation avec les autres étudiants emlyon qui partent au même endroit que toi. Ensuite, t'aider à t'installer dans ta ville : notre équipe s'appuie sur l'expérience des anciens étudiants partis aux mêmes endroits pour repérer les meilleurs bons plans de chaque ville (logement, transports, démarches, vie sur place). Ta destination, ton semestre, ce que tu recherches et tes coordonnées peuvent être utilisés pour te recommander ces bons plans." },
-            { title: "Qui peut voir mes données ?", content: "Tes matchs voient ton nom, ta destination, ton semestre, ce que tu recherches et ton numéro WhatsApp. Tes matchs sont les étudiants emlyon inscrits qui vont dans la même université (ou la même entreprise) que toi, ainsi que ceux qui sont dans la même ville quand l'un de vous est en stage ou freemover. Tous les étudiants emlyon connectés peuvent voir sur la carte et dans l'annuaire ton prénom, l'initiale de ton nom, ton école ou ton entreprise et ton semestre (voir ci-dessous). Les autres étudiants inscrits peuvent te demander à se connecter depuis l'annuaire : ton WhatsApp ne leur est montré que si tu acceptes. L'équipe du projet y a accès pour t'envoyer des recommandations adaptées à ta destination. Ton email n'est jamais affiché aux autres étudiants. Tes données ne sont ni vendues ni transmises à des tiers." },
+            { title: "Qui peut voir mes données ?", content: "Tes matchs voient ton nom, ta destination, ton semestre, ce que tu recherches et ton numéro WhatsApp. Tes matchs sont les étudiants emlyon inscrits qui vont dans la même université (ou la même entreprise) que toi, ainsi que ceux qui sont dans la même ville quand l'un de vous est en stage, freemover ou dans une école ajoutée à la main. Tous les étudiants emlyon connectés peuvent voir sur la carte et dans l'annuaire ton prénom, l'initiale de ton nom, ton école ou ton entreprise et ton semestre (voir ci-dessous). Les autres étudiants inscrits peuvent te demander à se connecter depuis l'annuaire : ton WhatsApp ne leur est montré que si tu acceptes. L'équipe du projet y a accès pour t'envoyer des recommandations adaptées à ta destination. Ton email n'est jamais affiché aux autres étudiants. Tes données ne sont ni vendues ni transmises à des tiers." },
             { title: "La carte de la promo", content: "La carte montre où partent les étudiants. Les visiteurs non connectés ne voient que le nombre d'étudiants par ville. Les étudiants emlyon connectés (adresse vérifiée par un code envoyé par email) peuvent cliquer sur une ville pour voir qui y part : prénom, initiale du nom, université ou entreprise, type de départ et semestre. Ton nom de famille complet n'apparaît que si tu coches « Afficher mon nom de famille en entier » dans ton espace. Ton email et ton numéro WhatsApp n'y apparaissent jamais. Tu es visible par défaut, et tu peux te retirer de la carte ou revenir à l'initiale à tout moment dans ton espace (partie « Mon profil »)." },
             { title: "Ne plus recevoir de bons plans", content: "Tu peux à tout moment demander à ne plus recevoir de recommandations en écrivant à monzatpaul@gmail.com. Tu restes inscrit et tu gardes l'accès à tes matchs." },
             { title: "Combien de temps garde-t-on tes données ?", content: "Tes données sont conservées jusqu'à la fin de l'année académique de ton séjour, ou jusqu'à ce que tu demandes leur suppression. Si tu restes ancien (case « Rester ancien après mon séjour », cochée par défaut à l'inscription et que tu peux décocher à tout moment), ton nom, ta destination, l'année de ton séjour et ton numéro WhatsApp restent visibles par les étudiants qui partent à la même destination, jusqu'à ce que tu décoches la case ou supprimes ton compte." },
             { title: "Tes droits (RGPD)", content: "Tu as le droit d'accéder à tes données, de les corriger, de t'opposer à leur utilisation pour les recommandations, de te retirer de la carte et de les supprimer à tout moment, via « Supprimer mon inscription » dans ton espace. Pour toute question, contacte monzatpaul@gmail.com." },
-            { title: "Sécurité", content: "Les données sont stockées sur Supabase, une infrastructure sécurisée hébergée en Europe. Ton numéro WhatsApp n'est visible que par tes matchs, par les étudiants dont tu as accepté la demande de connexion et par l'équipe du projet. Pour placer une ville de stage ou de freemover sur la carte, seuls le nom de la ville et du pays sont envoyés au service de cartographie OpenStreetMap, sans aucune information sur toi." },
+            { title: "Sécurité", content: "Les données sont stockées sur Supabase, une infrastructure sécurisée hébergée en Europe. Ton numéro WhatsApp n'est visible que par tes matchs, par les étudiants dont tu as accepté la demande de connexion et par l'équipe du projet. Pour placer sur la carte la ville d'un stage, d'un freemover ou d'une école ajoutée à la main, seuls le nom de la ville et du pays sont envoyés au service de cartographie OpenStreetMap, sans aucune information sur toi." },
                     ], PRIVACY_EN).map(({ title, content }) => (
                                 <div key={title} style={{ marginBottom: 32 }}>
                                             <h2 style={{ fontSize: 16, fontWeight: 600, color: T.text, margin: "0 0 6px" }}>{title}</h2>

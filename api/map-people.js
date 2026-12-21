@@ -66,9 +66,9 @@ export default async function handler(req, res) {
   const conns = viewer ? await connectionsOf(cleanEmail) : [];
 
   const cols = "select=id,email,first_name,last_name,school,city,country,semester,whatsapp";
-  let r = await get(`${cols},show_full_name,trip_type,academic_year,linkedin_url,photo_url&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
-  if (!r.ok) r = await get(`${cols},show_full_name,trip_type,academic_year&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
-  if (!r.ok) r = await get(`${cols},show_full_name,trip_type&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
+  let r = await get(`${cols},show_full_name,trip_type,lat,academic_year,linkedin_url,photo_url&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
+  if (!r.ok) r = await get(`${cols},show_full_name,trip_type,lat,academic_year&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
+  if (!r.ok) r = await get(`${cols},show_full_name,trip_type,lat&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
   if (!r.ok) r = await get(`${cols},show_full_name&show_on_map=eq.true&email=neq.demo%40edu.em-lyon.com&order=first_name.asc`);
   // Colonnes pas encore créées (voir supabase/show-on-map.sql) : tout le monde visible, avec l'initiale seulement.
   if (!r.ok) {
@@ -79,14 +79,14 @@ export default async function handler(req, res) {
   // La carte montre la promo actuelle : pas les séjours terminés
   const rows = (await r.json()).filter(row => !isYearOver(row));
   // Seconds départs : même personne, autre ville (seulement si elle est visible sur la carte)
-  const r2 = await fetch(`${SUPABASE_URL}/rest/v1/extra_trips?select=email,trip_type,school,city,country,semester&email=neq.demo%40edu.em-lyon.com`, {
+  const r2 = await fetch(`${SUPABASE_URL}/rest/v1/extra_trips?select=email,trip_type,school,city,country,semester,lat&email=neq.demo%40edu.em-lyon.com`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
   }).catch(() => null);
   if (r2?.ok) {
     const owners = new Map(rows.map(s => [(s.email || "").toLowerCase(), s]));
     for (const t of await r2.json()) {
       const o = owners.get((t.email || "").toLowerCase());
-      if (o) rows.push({ ...o, trip_type: t.trip_type, school: t.school, city: t.city, country: t.country, semester: t.semester });
+      if (o) rows.push({ ...o, trip_type: t.trip_type, school: t.school, city: t.city, country: t.country, semester: t.semester, lat: t.lat });
     }
   }
 

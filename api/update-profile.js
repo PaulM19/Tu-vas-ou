@@ -1,5 +1,5 @@
 import { requireUser } from "./_lib/auth.js";
-import { sbFetch, loadMe, geocode, checkDestination, cleanLinkedin } from "./_lib/students.js";
+import { sbFetch, loadMe, tripCoords, checkDestination, cleanLinkedin } from "./_lib/students.js";
 import { localize } from "./_lib/i18n.js";
 
 // Modifie le profil de l'étudiant connecté. L'email ne change pas : il vient du jeton de session.
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
     country: destination.country?.trim() || null,
     looking_for: Array.isArray(lookingFor) && lookingFor.length ? lookingFor.join(",") : null,
   };
-  const coords = tripType === "exchange" ? null : await geocode(row.city, row.country);
+  const coords = await tripCoords(tripType, destination);
   const extra = { trip_type: tripType, lat: coords?.lat ?? null, lng: coords?.lng ?? null, linkedin_url: linkedin || null };
 
   const patch = body => sbFetch(`students?email=eq.${encodeURIComponent(cleanEmail)}`, {
@@ -111,7 +111,7 @@ async function saveSecondTrip(req, res, cleanEmail) {
     country: d.country?.trim() || null,
     semester: trip.semester,
   };
-  const coords = tripType === "exchange" ? null : await geocode(row.city, row.country);
+  const coords = await tripCoords(tripType, d);
   row.lat = coords?.lat ?? null; row.lng = coords?.lng ?? null;
 
   // Un seul départ en plus par étudiant : on remplace s'il existe déjà

@@ -1,5 +1,5 @@
 import { requireUser } from "./_lib/auth.js";
-import { sbFetch, loadMe, geocode, checkDestination } from "./_lib/students.js";
+import { sbFetch, loadMe, tripCoords, checkDestination } from "./_lib/students.js";
 import { currentAcademicYear, MIN_YEAR } from "./_lib/alumni.js";
 import { localize } from "./_lib/i18n.js";
 
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
         is_seeded: false,
     };
     // Ville hors liste des partenaires : on cherche ses coordonnées pour la carte
-    const coords = tripType === "exchange" ? null : await geocode(row.city, row.country);
+    const coords = await tripCoords(tripType, destination);
     const extra = { trip_type: tripType, lat: coords?.lat ?? null, lng: coords?.lng ?? null,
                     academic_year: academicYear, alumni_ok: alumniOk };
 

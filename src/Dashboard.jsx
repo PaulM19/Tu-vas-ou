@@ -328,8 +328,8 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                     : trip === "exchange"
                       ? (() => {
                           const sameSchool = curMatches.filter(m => m.destination.school === dest.school).length, others = curMatches.length - sameSchool;
-                          return tr(`${sameSchool ? `${sameSchool} étudiant${sameSchool > 1 ? "s" : ""} emlyon à ${dest.school}` : `Personne d'autre à ${dest.school} pour l'instant`}${others ? `, et ${others} en stage ou freemover à ${dest.city}` : ""}.`,
-                                    `${sameSchool ? `${sameSchool} emlyon student${sameSchool > 1 ? "s" : ""} at ${dest.school}` : `Nobody else at ${dest.school} for now`}${others ? `, and ${others} on internship or freemover in ${city}` : ""}.`);
+                          return tr(`${sameSchool ? `${sameSchool} étudiant${sameSchool > 1 ? "s" : ""} emlyon à ${dest.school}` : `Personne d'autre à ${dest.school} pour l'instant`}${others ? `, et ${others} autre${others > 1 ? "s" : ""} à ${dest.city}` : ""}.`,
+                                    `${sameSchool ? `${sameSchool} emlyon student${sameSchool > 1 ? "s" : ""} at ${dest.school}` : `Nobody else at ${dest.school} for now`}${others ? `, and ${others} more in ${city}` : ""}.`);
                         })()
                       : tr(`${curMatches.length} étudiant${curMatches.length > 1 ? "s" : ""} emlyon à ${dest.city}${trip === "freemover" ? " ou dans ton université" : ""}.`,
                            `${curMatches.length} emlyon student${curMatches.length > 1 ? "s" : ""} in ${city}${trip === "freemover" ? " or at your university" : ""}.`)}

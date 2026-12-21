@@ -56,13 +56,15 @@ export function shapeMe(row) {
 const same = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
 
 // Deux étudiants sont « matchs » s'ils vont dans la même université (ou entreprise),
-// ou s'ils sont dans la même ville et que l'un des deux est freemover ou en stage.
+// ou s'ils sont dans la même ville et que l'un des deux est freemover, en stage,
+// ou dans une école saisie à la main (son nom peut être écrit différemment d'un étudiant à l'autre).
 // La règle est symétrique : si A voit B, B voit A.
+// Un échange n'a de coordonnées (lat) que si l'école a été saisie à la main : voir tripCoords.
+const matchesByCity = r => (r.trip_type || "exchange") !== "exchange" || r.lat != null;
 export function isMatch(a, b) {
   if (same(a.school, b.school)) return true;
   const sameCity = same(a.city, b.city) && same(a.country, b.country);
-  const typeA = a.trip_type || "exchange", typeB = b.trip_type || "exchange";
-  return sameCity && (typeA !== "exchange" || typeB !== "exchange");
+  return sameCity && (matchesByCity(a) || matchesByCity(b));
 }
 
 export async function findMatchRows(me) {
@@ -193,6 +195,10 @@ export async function geocode(city, country) {
   }
 }
 
+// Coordonnées à enregistrer : rien pour une université de la liste (sa ville est déjà connue du site)
+export const tripCoords = (tripType, d) =>
+  tripType === "exchange" && d.manual !== true ? null : geocode(d.city?.trim(), d.country?.trim());
+
 // Lien LinkedIn saisi par l'étudiant : on n'accepte qu'un profil linkedin.com/in/…, renvoyé sous forme propre
 export function cleanLinkedin(v) {
   if (v == null || String(v).trim() === "") return "";
@@ -206,7 +212,7 @@ export function checkDestination(tripType, destination) {
   if (!destination?.school?.trim()) {
     return tripType === "internship" ? "Indique ton entreprise." : tripType === "freemover" ? "Indique ton université." : "Choisis ta destination dans la liste.";
   }
-  if (tripType !== "exchange" && (!destination.city?.trim() || !destination.country?.trim())) {
+  if ((tripType !== "exchange" || destination.manual === true) && (!destination.city?.trim() || !destination.country?.trim())) {
     return "Indique la ville et le pays.";
   }
   const tooLong = (v, n) => v != null && String(v).length > n;
