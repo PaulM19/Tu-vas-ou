@@ -16,7 +16,7 @@ export function destinationMessage(dest, semester, tripType = "exchange") {
 }
 
 // Message partagé depuis la carte (le lien mène à la page d'accueil)
-export const mapMessage = () => tr(`Regarde où part la promo emlyon, en échange ou en stage :\n${SITE_URL}`, `See where the emlyon class is going, on exchange or internship:\n${SITE_URL}`);
+export const mapMessage = () => tr(`Regarde où partent les étudiants emlyon, en échange ou en stage :\n${SITE_URL}`, `See where emlyon students are going, on exchange or internship:\n${SITE_URL}`);
 
 // Vert WhatsApp, un peu foncé pour que le texte blanc reste lisible
 export const WA_GREEN = "#1DA851";

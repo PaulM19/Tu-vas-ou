@@ -296,7 +296,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                       {list.map((p, i) => (
                         <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: `1px solid ${T.border}`, fontSize: 14 }}>
                           <span style={{ color: T.text }}>{p.name}{p.me && <span style={{ color: T.muted }}> {tr("(toi)", "(you)")}</span>}</span>
-                          <span style={{ color: T.muted, textAlign: "right", minWidth: 0 }}>{p.tripType === "internship" ? `${tr("Stage", "Internship")} · ${p.school}` : p.tripType === "freemover" ? `Freemover · ${p.school}` : p.school}{periodLabel(p.semester, p.tripType) ? ` · ${periodLabel(p.semester, p.tripType)}` : ""}</span>
+                          <span style={{ color: T.muted, textAlign: "right", minWidth: 0 }}>{p.tripType === "internship" ? `${tr("Stage", "Internship")} · ${p.school}` : p.tripType === "freemover" ? `Freemover · ${p.school}` : p.school}{periodLabel(p.semester, p.tripType) ? ` · ${periodLabel(p.semester, p.tripType)}` : ""}{p.year ? ` · ${p.year}–${String(p.year + 1).slice(2)}` : ""}</span>
                         </div>
                       ))}
                       {hidden > 0 && <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint }}>{hidden === selected.n ? tr("Personne ne s'affiche ici.", "Nobody is shown here.") : tr(`+ ${hidden} qui ne s'affiche${hidden > 1 ? "nt" : ""} pas sur la carte.`, `+ ${hidden} not shown on the map.`)}</p>}
@@ -317,7 +317,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
           ← {backLabel.replace(/^←\s*/, "")}
         </button>
 
-        <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>{tr("Où part la promo ?", "Where is the class going?")}</h1>
+        <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</h1>
         <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px", lineHeight: 1.6 }}>
           {token ? tr("Clique sur une ville pour voir qui y part.", "Click a city to see who's going there.") : tr("Chaque point bleu est une ville où part au moins un étudiant, en échange ou en stage. Plus il est gros, plus il y a d'étudiants.", "Each blue dot is a destination city. The bigger it is, the more students there are.")}
         </p>
@@ -349,7 +349,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
           <div role="dialog" aria-modal="true" aria-label={tr("Globe des destinations", "Destinations globe")}
                style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#ffffff", display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 14px", padding: "12px 20px", paddingTop: "calc(12px + env(safe-area-inset-top, 0px))", borderBottom: `1px solid ${T.border}` }}>
-              <span style={{ fontFamily: T.serif || "inherit", fontSize: 20, fontWeight: 600, color: T.text, flex: "1 1 auto" }}>{tr("Où part la promo ?", "Where is the class going?")}</span>
+              <span style={{ fontFamily: T.serif || "inherit", fontSize: 20, fontWeight: 600, color: T.text, flex: "1 1 auto" }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</span>
               <button onClick={() => setFull(false)} style={{ ...pill(false), padding: "8px 14px", fontSize: 14, order: 2 }}>{tr("Fermer", "Close")} ✕</button>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, order: 3, flexBasis: "100%" }}>
                 {semesters().map(([v, label]) => (
@@ -492,7 +492,7 @@ export function MapPreview({ T, onOpen }) {
       </span>
       <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "16px 18px", borderTop: `1px solid ${T.border}` }}>
         <span>
-          <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Où part la promo ?", "Where is the class going?")}</span>
+          <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</span>
           <span style={{ display: "block", fontSize: 13, color: T.muted, marginTop: 2 }}>
             {cities ? tr(`${cities.length} villes sur la carte`, `${cities.length} cities on the map`) : tr("Chargement…", "Loading…")}
           </span>
@@ -580,7 +580,7 @@ export function Directory({ T, people, token, onLogin, sem = "all", title = true
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: T.text }}>{p.name}</p>
                 <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {cityName(p.city)} · {p.tripType === "internship" ? `${tr("Stage", "Internship")} · ` : ""}{p.school}{periodLabel(p.semester, p.tripType) ? ` · ${periodLabel(p.semester, p.tripType)}` : ""}
+                  {cityName(p.city)} · {p.tripType === "internship" ? `${tr("Stage", "Internship")} · ` : ""}{p.school}{periodLabel(p.semester, p.tripType) ? ` · ${periodLabel(p.semester, p.tripType)}` : ""}{p.year ? ` · ${p.year}–${String(p.year + 1).slice(2)}` : ""}
                 </p>
               </div>
               <LinkedinButton url={p.linkedin} size={34} />

@@ -58,7 +58,7 @@ async function insertStudent(s, token) {
                   lookingFor: s.lookingFor || [],
                   tripType: s.tripType,
                   // Ancien qui s'inscrit après coup : année passée, et visible comme ancien (c'est le but)
-                  academicYear: s.past ? s.academicYear : CURRENT_YEAR,
+                  academicYear: s.past ? s.academicYear : s.nextYear ? CURRENT_YEAR + 1 : CURRENT_YEAR,
                   alumniOk: s.past ? true : !!s.alumniOk,
                   destination: pickedDestination(s),
           }),
@@ -608,7 +608,7 @@ function StudentCard({ student, isNew = false }) {
     const t = student.tripType || "exchange";
     // Pour un stage ou un freemover, on précise le type et l'organisation (les matchs peuvent venir d'une autre école de la ville)
     const where = t === "exchange" ? student.destination.school : `${TRIP_LABELS[t]} · ${student.destination.school}`;
-    const details = [where, semLabel(student.semester, t), ...(student.alumni ? [] : (student.lookingFor || []).map(lf => LOOKING_LABELS[lf] || lf))].filter(Boolean).join(" · ");
+    const details = [where, semLabel(student.semester, t), student.academicYear > CURRENT_YEAR && yearLabel(student.academicYear), ...(student.alumni ? [] : (student.lookingFor || []).map(lf => LOOKING_LABELS[lf] || lf))].filter(Boolean).join(" · ");
     const contact = student.whatsapp
           ? { href: `https://wa.me/${student.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(student.alumni
               ? tr(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?. Je pars à ${student.destination.city} et j'aurais quelques questions, tu aurais 5 minutes ?`, `Hi ${student.firstName}! I found you on Tu pars où ?. I'm going to ${cityEn(student.destination.city)} and have a few questions, do you have 5 minutes?`)
@@ -762,7 +762,7 @@ const PRIVACY_EN = [
     { title: "What data do we collect?", content: "When you sign up, we collect: your first and last name, your @edu.em-lyon.com email address, the type of trip (exchange, freemover or internship), your destination (university or company, city, country), your semester or period, what you're looking for (flatshare, friends…) and your WhatsApp number. For an internship, a freemover or a school added by hand, we also store the approximate coordinates of the city, to place it on the map." },
     { title: "Why do we collect this data?", content: "For two reasons. First, to connect you with the other emlyon students going to the same place as you. Second, to help you settle in your city: our team draws on the experience of former students who went to the same places to find the best tips for each city (housing, transport, paperwork, daily life). Your destination, semester, what you're looking for and your contact details may be used to recommend these tips to you." },
     { title: "Who can see my data?", content: "Your matches see your name, destination, semester, what you're looking for and your WhatsApp number. Your matches are the registered emlyon students going to the same university (or company) as you, and those in the same city when one of you is on an internship, a freemover or at a school added by hand. All logged-in emlyon students can see on the map and in the directory your first name, the initial of your last name, your school or company and your semester (see below). Other registered students can ask to connect with you from the directory: your WhatsApp is only shown to them if you accept. The project team has access to send you recommendations suited to your destination. Your email is never shown to other students. Your data is never sold or passed on to third parties." },
-    { title: "The class map", content: "The map shows where students are going. Visitors who aren't logged in only see the number of students per city. Logged-in emlyon students (address verified by a code sent by email) can click on a city to see who's going there: first name, initial of the last name, university or company, type of trip and semester. Your full last name only appears if you tick \u201cShow my full last name\u201d in your space. Your email and WhatsApp number never appear there. You're visible by default, and you can remove yourself from the map or go back to the initial at any time in your space (\u201cMy profile\u201d section)." },
+    { title: "The student map", content: "The map shows where students are going. Visitors who aren't logged in only see the number of students per city. Logged-in emlyon students (address verified by a code sent by email) can click on a city to see who's going there: first name, initial of the last name, university or company, type of trip and semester. Your full last name only appears if you tick \u201cShow my full last name\u201d in your space. Your email and WhatsApp number never appear there. You're visible by default, and you can remove yourself from the map or go back to the initial at any time in your space (\u201cMy profile\u201d section)." },
     { title: "Stop receiving tips", content: "You can ask at any time to stop receiving recommendations by writing to monzatpaul@gmail.com. You stay registered and keep access to your matches." },
     { title: "How long do we keep your data?", content: "Your data is kept until the end of the academic year of your stay, or until you ask for it to be deleted. If you stay as an alumnus (\u201cStay as alumni after my stay\u201d box, ticked by default at sign-up and which you can untick at any time), your name, destination, year of your stay and WhatsApp number remain visible to students going to the same destination, until you untick the box or delete your account." },
     { title: "Your rights (GDPR)", content: "You have the right to access your data, correct it, object to its use for recommendations, remove yourself from the map and delete it at any time, via \u201cDelete my registration\u201d in your space. For any question, contact monzatpaul@gmail.com." },
@@ -775,7 +775,7 @@ export default function App() {
     useEffect(() => onLangChange(() => setLangTick(n => n + 1)), []);
     const [screen, setScreen] = useState(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("carte") ? "map" : "home"));
     const [regStep, setRegStep] = useState(1);
-    const [form, setForm] = useState({ firstName: "", lastName: "", email: "", ...pickerState(null), semester: "fall", lookingFor: [], countryCode: "+33", whatsappNumber: "", consent: false, past: false, academicYear: CURRENT_YEAR - 1, alumniOk: true });
+    const [form, setForm] = useState({ firstName: "", lastName: "", email: "", ...pickerState(null), semester: "fall", lookingFor: [], countryCode: "+33", whatsappNumber: "", consent: false, past: false, nextYear: false, academicYear: CURRENT_YEAR - 1, alumniOk: true });
     const [verifCode, setVerifCode] = useState("");
     const [verifError, setVerifError] = useState("");
     const [lookupEmail, setLookupEmail] = useState("");
@@ -980,7 +980,7 @@ export default function App() {
                   <button onClick={() => go("matches", "matchs")} style={tile}>
                     <span style={{ display: "block", fontSize: 13, color: T.muted }}>{tr("Mes matchs", "My matches")}</span>
                     <span style={{ display: "block", fontSize: 28, fontWeight: 600, color: T.text, lineHeight: 1.2, margin: "4px 0" }}>{matches.length}</span>
-                    <span style={{ display: "block", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{matches.length ? firstNames : tr("Partage le lien à ta promo", "Share the link with your class")}</span>
+                    <span style={{ display: "block", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{matches.length ? firstNames : tr("Partage le lien aux autres étudiants", "Share the link with other students")}</span>
                   </button>
                   <button onClick={() => go("matches", "depart")} style={tile}>
                     <span style={{ display: "block", fontSize: 13, color: T.muted }}>{tr("Mon départ", "My departure")}</span>
@@ -1006,7 +1006,7 @@ export default function App() {
               <div>
                 {/* Petit badge « en direct » au-dessus du titre */}
                 <p style={{ margin: "0 0 18px", fontSize: 15, fontWeight: 600, color: T.accent }}>
-                  {tr("emlyon · Promo 2026–2027", "emlyon · Class of 2026–2027")}
+                  {tr("Pour tous les étudiants emlyon", "For all emlyon students")}
                 </p>
                 <h1 style={{ fontFamily: T.serif, fontSize: "clamp(42px, 6.4vw, 68px)", fontWeight: 700, color: T.text, margin: "0 0 20px", lineHeight: 1.04, letterSpacing: "-0.035em" }}>
                   {tr("Tu pars où\u00a0?", "Where are you going?")}
@@ -1196,9 +1196,10 @@ export default function App() {
               {stepHeader(3, form.past ? tr("Tu es parti où ?", "Where did you go?") : tr("Tu pars où ?", "Where are you going?"), tr("En échange, en stage ou en freemover.", "On exchange, for an internship or as a freemover."))}
               <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
                 {/* Futur départ, ou ancien qui y est déjà allé */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  <SemCard label={tr("Je pars / j'y suis", "I'm going / I'm there")} sub={tr("Cette année", "This year")} active={!form.past} onClick={() => setForm(f => ({ ...f, past: false }))} />
-                  <SemCard label={tr("J'y suis déjà allé", "I've already been")} sub={tr("Je deviens ancien", "I become an alumnus")} active={form.past} onClick={() => setForm(f => ({ ...f, past: true }))} />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
+                  <SemCard label={tr("Je pars / j'y suis", "I'm going / I'm there")} sub={`${tr("Cette année", "This year")} · ${yearLabel(CURRENT_YEAR)}`} active={!form.past && !form.nextYear} onClick={() => setForm(f => ({ ...f, past: false, nextYear: false }))} />
+                  <SemCard label={tr("Je pars l'an prochain", "I'm going next year")} sub={yearLabel(CURRENT_YEAR + 1)} active={!form.past && form.nextYear} onClick={() => setForm(f => ({ ...f, past: false, nextYear: true }))} />
+                  <SemCard label={tr("J'y suis déjà allé", "I've already been")} sub={tr("Je deviens ancien", "I become an alumnus")} active={form.past} onClick={() => setForm(f => ({ ...f, past: true, nextYear: false }))} />
                 </div>
                 <div>
                   <DestinationPicker value={form}
@@ -1328,7 +1329,7 @@ export default function App() {
                          setRegistered(data.student);
                          setMatches(data.matches || []); setSecondMatches(data.secondMatches || []); setAlumni({ main: data.alumni || [], second: data.secondAlumni || [] });
                        }}
-                       shareProps={{ url: SITE_URL, message: destinationMessage(registered.destination, registered.semester, registered.tripType), title: tr("Plus on est d'inscrits, plus tu as de matchs", "The more people sign up, the more matches you get"), subtitle: tr("Envoie le lien dans ton groupe de promo.", "Send the link to your class group chat.") }}
+                       shareProps={{ url: SITE_URL, message: destinationMessage(registered.destination, registered.semester, registered.tripType), title: tr("Plus on est d'inscrits, plus tu as de matchs", "The more people sign up, the more matches you get"), subtitle: tr("Envoie le lien dans tes groupes emlyon.", "Send the link to your emlyon group chats.") }}
                        onLogout={() => { fetch("/api/matches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ logout: true }) }).catch(() => {}); saveToken(null); setToken(null); setRegistered(null); setMatches([]); setScreen("home"); window.scrollTo(0, 0); }}
                        onDelete={async () => {
                          try {
@@ -1368,7 +1369,7 @@ if (screen === "map") {
             { title: "Quelles données collectons-nous ?", content: "Lors de ton inscription, nous collectons : ton prénom et ton nom, ton adresse email @edu.em-lyon.com, le type de départ (échange, freemover ou stage), ta destination (université ou entreprise, ville, pays), ton semestre ou ta période, ce que tu recherches (coloc, amis…) et ton numéro WhatsApp. Pour un stage, un freemover ou une école ajoutée à la main, nous enregistrons aussi les coordonnées approximatives de la ville, pour la placer sur la carte." },
             { title: "Pourquoi collectons-nous ces données ?", content: "Pour deux raisons. D'abord, te mettre en relation avec les autres étudiants emlyon qui partent au même endroit que toi. Ensuite, t'aider à t'installer dans ta ville : notre équipe s'appuie sur l'expérience des anciens étudiants partis aux mêmes endroits pour repérer les meilleurs bons plans de chaque ville (logement, transports, démarches, vie sur place). Ta destination, ton semestre, ce que tu recherches et tes coordonnées peuvent être utilisés pour te recommander ces bons plans." },
             { title: "Qui peut voir mes données ?", content: "Tes matchs voient ton nom, ta destination, ton semestre, ce que tu recherches et ton numéro WhatsApp. Tes matchs sont les étudiants emlyon inscrits qui vont dans la même université (ou la même entreprise) que toi, ainsi que ceux qui sont dans la même ville quand l'un de vous est en stage, freemover ou dans une école ajoutée à la main. Tous les étudiants emlyon connectés peuvent voir sur la carte et dans l'annuaire ton prénom, l'initiale de ton nom, ton école ou ton entreprise et ton semestre (voir ci-dessous). Les autres étudiants inscrits peuvent te demander à se connecter depuis l'annuaire : ton WhatsApp ne leur est montré que si tu acceptes. L'équipe du projet y a accès pour t'envoyer des recommandations adaptées à ta destination. Ton email n'est jamais affiché aux autres étudiants. Tes données ne sont ni vendues ni transmises à des tiers." },
-            { title: "La carte de la promo", content: "La carte montre où partent les étudiants. Les visiteurs non connectés ne voient que le nombre d'étudiants par ville. Les étudiants emlyon connectés (adresse vérifiée par un code envoyé par email) peuvent cliquer sur une ville pour voir qui y part : prénom, initiale du nom, université ou entreprise, type de départ et semestre. Ton nom de famille complet n'apparaît que si tu coches « Afficher mon nom de famille en entier » dans ton espace. Ton email et ton numéro WhatsApp n'y apparaissent jamais. Tu es visible par défaut, et tu peux te retirer de la carte ou revenir à l'initiale à tout moment dans ton espace (partie « Mon profil »)." },
+            { title: "La carte des étudiants", content: "La carte montre où partent les étudiants. Les visiteurs non connectés ne voient que le nombre d'étudiants par ville. Les étudiants emlyon connectés (adresse vérifiée par un code envoyé par email) peuvent cliquer sur une ville pour voir qui y part : prénom, initiale du nom, université ou entreprise, type de départ et semestre. Ton nom de famille complet n'apparaît que si tu coches « Afficher mon nom de famille en entier » dans ton espace. Ton email et ton numéro WhatsApp n'y apparaissent jamais. Tu es visible par défaut, et tu peux te retirer de la carte ou revenir à l'initiale à tout moment dans ton espace (partie « Mon profil »)." },
             { title: "Ne plus recevoir de bons plans", content: "Tu peux à tout moment demander à ne plus recevoir de recommandations en écrivant à monzatpaul@gmail.com. Tu restes inscrit et tu gardes l'accès à tes matchs." },
             { title: "Combien de temps garde-t-on tes données ?", content: "Tes données sont conservées jusqu'à la fin de l'année académique de ton séjour, ou jusqu'à ce que tu demandes leur suppression. Si tu restes ancien (case « Rester ancien après mon séjour », cochée par défaut à l'inscription et que tu peux décocher à tout moment), ton nom, ta destination, l'année de ton séjour et ton numéro WhatsApp restent visibles par les étudiants qui partent à la même destination, jusqu'à ce que tu décoches la case ou supprimes ton compte." },
             { title: "Tes droits (RGPD)", content: "Tu as le droit d'accéder à tes données, de les corriger, de t'opposer à leur utilisation pour les recommandations, de te retirer de la carte et de les supprimer à tout moment, via « Supprimer mon inscription » dans ton espace. Pour toute question, contacte monzatpaul@gmail.com." },

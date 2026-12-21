@@ -1,6 +1,6 @@
 import { requireUser } from "./_lib/auth.js";
 import { isDemo, DEMO_EMAIL, fakeMatches } from "./_lib/demo.js";
-import { isYearOver } from "./_lib/alumni.js";
+import { isYearOver, currentAcademicYear } from "./_lib/alumni.js";
 import { sbFetch, isMatch } from "./_lib/students.js";
 import { connectionsOf, statusWith, requestConnection, answerConnection, incomingRequests } from "./_lib/connections.js";
 import { localize } from "./_lib/i18n.js";
@@ -110,6 +110,7 @@ export default async function handler(req, res) {
       school: s.school,
       semester: s.semester,
       tripType: s.trip_type || "exchange",
+      year: Number(s.academic_year) > currentAcademicYear() ? Number(s.academic_year) : null, // départ l'an prochain
       me: isMe,
     });
   }

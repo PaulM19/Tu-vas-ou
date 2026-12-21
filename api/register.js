@@ -66,13 +66,13 @@ export default async function handler(req, res) {
 
     // Colonnes pas encore créées dans Supabase : on réessaie avec moins de champs, sans bloquer l'inscription
     const missing = () => !ok && (data?.code === "PGRST204" || data?.code === "42703");
-    if (missing() && !past) {
+    if (missing() && academicYear === currentAcademicYear()) {
         // Sans les colonnes du réseau d'anciens (supabase/alumni.sql)
         const { academic_year, alumni_ok, ...tripOnly } = extra;
         ({ ok, status, data } = await insert({ ...row, ...tripOnly }));
     }
     if (missing()) {
-        if (tripType !== "exchange" || past) {
+        if (tripType !== "exchange" || academicYear !== currentAcademicYear()) {
             console.log("Colonnes manquantes : lance supabase/trip-type.sql et supabase/alumni.sql");
             return res.status(503).json({ error: "Les inscriptions stage et freemover ne sont pas encore ouvertes. Réessaie bientôt." });
         }
