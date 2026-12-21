@@ -1,9 +1,9 @@
-/* Fond blanc, texte noir, rouge #b3122b pour les actions, police Libre Franklin */
+/* Blanc et noir, coins arrondis, police Figtree */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Libre Franklin Variable','Helvetica Neue',Arial,sans-serif;background:#fff;color:#222;min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.45;font-size:16px}
+body{font-family:'Figtree Variable','Helvetica Neue',Arial,sans-serif;background:#fff;color:#111113;min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.45;font-size:16px}
 #root{min-height:100vh}
 input,button,select,textarea{font-family:inherit}
-input::placeholder{color:#767676}
+input::placeholder{color:#73737c}
 input:focus{outline:none;border-color:#222!important;box-shadow:0 0 0 3px rgba(0,0,0,0.12)}
 button:focus-visible,a:focus-visible{outline:2px solid #222;outline-offset:2px}
 button:disabled{cursor:not-allowed}
@@ -41,27 +41,31 @@ button:disabled{cursor:not-allowed}
 .tpo-space-col{min-width:0}
 
 
-/* Accueil : recherche, villes en photo, liste des villes */
-.tpo-search{display:flex;max-width:720px;border:1px solid #999;border-radius:6px;background:#fff}
-.tpo-search:focus-within{border-color:#222}
-.tpo-search-q{flex:1;min-width:0}
+/* Accueil : titre et recherche au centre, puis les villes en photo */
+.tpo-top{text-align:center}
+.tpo-seg{display:inline-flex;gap:4px;padding:4px;margin-bottom:14px;border-radius:99px;background:#f1f1f3}
+.tpo-seg button{border:0;border-radius:99px;padding:10px 20px;background:transparent;color:#5e5e66;font-size:15px;font-weight:600;cursor:pointer}
+.tpo-seg button[aria-pressed=true]{background:#fff;color:#111113;box-shadow:0 1px 4px rgba(17,17,19,.14)}
+.tpo-search{display:flex;align-items:center;max-width:640px;margin:0 auto;padding:6px;border:1px solid #e9e9ec;border-radius:99px;background:#fff;box-shadow:0 8px 30px rgba(17,17,19,.1);text-align:left}
+.tpo-search:focus-within{border-color:#111113}
+.tpo-search-q{flex:1;min-width:0;padding-left:10px}
 .tpo-search input:focus{box-shadow:none}
-.tpo-search select{border:0;border-left:1px solid #d5d5d5;background:#fff;color:#222;padding:0 12px;font-size:16px;cursor:pointer}
-.tpo-search button[type=submit]{border:0;border-radius:0 5px 5px 0;background:#b3122b;color:#fff;font-size:16px;font-weight:600;padding:0 22px;cursor:pointer}
-.tpo-search button[type=submit]:hover{background:#960f24}
-.tpo-cities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px}
-.tpo-citylist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px}
-.tpo-citylist-wide{grid-column:span 2}
-.tpo-citylist-wide ul{columns:2;column-gap:28px}
-.tpo-link{text-decoration:underline!important;text-decoration-color:#bbb!important;text-underline-offset:3px}
+.tpo-search button[type=submit]{display:inline-flex;align-items:center;gap:8px;height:56px;border:0;border-radius:99px;background:#111113;color:#fff;font-size:16px;font-weight:600;padding:0 24px;cursor:pointer}
+.tpo-search button[type=submit]:hover{background:#2c2c31}
+.tpo-chips{display:flex;gap:8px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.tpo-chips::-webkit-scrollbar{display:none}
+.tpo-chips button{flex-shrink:0;border:1px solid #e9e9ec;border-radius:99px;padding:9px 16px;background:#fff;color:#111113;font-size:15px;font-weight:500;cursor:pointer}
+.tpo-chips button[aria-pressed=true]{background:#111113;border-color:#111113;color:#fff}
+.tpo-cities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 20px}
+.tpo-city{border:0;padding:0;background:none;color:#111113;text-align:left;cursor:pointer}
+.tpo-city img,.tpo-city-empty{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;margin-bottom:10px;background:#f1f1f3}
+.tpo-city-empty{display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;color:#a5a5ae}
+.tpo-city:hover img{filter:brightness(.92)}
+.tpo-link{text-decoration:underline!important;text-decoration-color:#c4c4cb!important;text-underline-offset:3px}
 .tpo-link:hover{text-decoration-color:currentColor!important}
 @media(max-width:767px){
-  .tpo-search{flex-wrap:wrap}
-  .tpo-search-q{flex:1 0 100%;border-bottom:1px solid #d5d5d5}
-  .tpo-search select{flex:1;border:0;height:50px;border-radius:0 0 0 5px}
-  .tpo-search button[type=submit]{border-radius:0 0 5px 0}
-  .tpo-cities{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
-  .tpo-citylist{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tpo-citylist-wide{grid-column:auto}
-  .tpo-citylist-wide ul{columns:1}
+  .tpo-search button[type=submit]{width:52px;height:52px;padding:0;justify-content:center}
+  .tpo-search button[type=submit] span{display:none}
+  .tpo-cities{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
+  .tpo-city img,.tpo-city-empty{border-radius:12px;margin-bottom:8px}
 }

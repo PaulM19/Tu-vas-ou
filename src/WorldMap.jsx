@@ -34,9 +34,9 @@ export function cityPos(c) {
   return null;
 }
 
-const RED = "#b3122b"; // points : lumière « glace »
-const MINE = "#222222"; // « aube » : couleur de "ta destination"
-const OCEAN = "#f7f7f6"; // fond autour de l'image satellite
+const RED = "#ff5a1f"; // points : lumière « glace »
+const MINE = "#111113"; // « aube » : couleur de "ta destination"
+const OCEAN = "#f6f6f8"; // fond autour de l'image satellite
 
 // Cadrages de la carte : x, y, largeur, hauteur (dans le repère de mapData)
 const VIEWS = {
@@ -232,7 +232,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
 
   const card = { background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, boxShadow: T.shadow };
   const pill = active => ({
-    padding: "6px 12px", fontSize: 13, borderRadius: 6, cursor: "pointer",
+    padding: "9px 16px", fontSize: 14, borderRadius: 99, cursor: "pointer",
     border: `1px solid ${active ? T.navy || T.text : T.border}`,
     background: active ? T.navy || T.text : T.bgCard, color: active ? T.accentFg : T.text,
     fontWeight: active ? 600 : 400,
@@ -330,7 +330,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
                    onDoubleClick={e => { const [mx, my] = toMap(e.clientX, e.clientY); zoomAt(e.shiftKey ? 2 : 0.5, mx, my); }}
                    onClick={() => { if (!dragged.current) setSelected(null); }}>
-                <path d={LAND_PATH} fill="#d9d9d6" />
+                <path d={LAND_PATH} fill="#dcdce1" />
                 {[...cities].reverse().sort((a, b) => isMine(a) - isMine(b)).map(c => {
                   const [x, y] = cityPos(c);
                   const r = radius(c.n);

@@ -94,13 +94,13 @@ export function DestinationBanner({ T, me, trip: tripData = null, stats = null, 
           <div>
             {photo && (
               <div style={{ position: "relative" }}>
-                <img src={photo.src} alt="" style={{ width: "100%", height: compact ? "clamp(170px, 26vw, 250px)" : 300, objectFit: "cover", borderRadius: 4, display: "block" }} />
+                <img src={photo.src} alt="" style={{ width: "100%", height: compact ? "clamp(210px, 30vw, 320px)" : 300, objectFit: "cover", borderRadius: T.radiusLg, display: "block" }} />
                 <a href={photo.page} target="_blank" rel="noopener noreferrer" style={{ display: "block", marginTop: 4, fontSize: 12, color: T.faint, textDecoration: "none", textAlign: "right" }}>
                   {tr("Photo :", "Photo:")} {photo.author} ({photo.license})
                 </a>
               </div>
             )}
-            <p style={{ margin: "8px 0 2px", fontSize: 26, fontWeight: 700, lineHeight: 1.2, color: T.text }}>{cityName(dest.city)}</p>
+            <p style={{ margin: "14px 0 4px", fontSize: 34, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1, color: T.text }}>{cityName(dest.city)}</p>
             <p style={{ margin: 0, fontSize: 16, color: T.text }}>{dest.school}, {countryName(dest.country)}</p>
             <p style={{ margin: "4px 0 0", fontSize: 15, color: T.muted }}>{kind}. {departure(t.semester, trip, t.academicYear || me.academicYear || 2026)}.{badge ? ` ${badge}.` : ""}</p>
             {stats && stats.length > 0 && (

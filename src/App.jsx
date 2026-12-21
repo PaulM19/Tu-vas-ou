@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import WorldMap, { DirectoryPage } from "./WorldMap";
 import Cities from "./Cities";
+import { CITY_PHOTOS } from "./cityPhotos";
 import { ShareBar, SITE_URL, destinationMessage, waButton, WhatsAppIcon } from "./share";
 import { avatarColor } from "./avatarColor";
 import { Avatar, LinkedinButton } from "./Avatar";
@@ -232,32 +233,32 @@ const PAST_YEARS = Array.from({ length: 8 }, (_, i) => CURRENT_YEAR - 1 - i);
 
 const SEMESTER_LABELS = { fall: "Fall", spring: "Spring", get double() { return tr("Double diplôme", "Double degree"); } };
 
-// Sobre : fond blanc, texte noir, un seul rouge pour les actions
+// Blanc et noir : la couleur vient des photos des villes. Coins bien arrondis, un seul orange pour la carte
 const T = {
-    bg: "#ffffff", bgCard: "#ffffff", bgHover: "#f0f0f0", bgSoft: "#f5f5f5",
-    border: "#e3e3e3", borderStrong: "#a3a3a3",
-    text: "#222222", muted: "#555555", faint: "#727272",
-    accent: "#b3122b", accentHover: "#960f24", accentFg: "#ffffff", accentSoft: "#f7e9eb",
-    navy: "#222222", navySoft: "#f5f5f5", gold: "#555555",
+    bg: "#ffffff", bgCard: "#ffffff", bgHover: "#f1f1f3", bgSoft: "#f6f6f8",
+    border: "#e9e9ec", borderStrong: "#d3d3d8",
+    text: "#111113", muted: "#5e5e66", faint: "#73737c",
+    accent: "#111113", accentHover: "#2c2c31", accentFg: "#ffffff", accentSoft: "#f1f1f3",
+    navy: "#111113", navySoft: "#f6f6f8", gold: "#5e5e66",
     green: "#1d7a3a", greenBg: "#eef8f0",
-    red: "#b3122b", radius: "6px", radiusLg: "6px",
+    red: "#d92d20", radius: "14px", radiusLg: "22px",
     shadow: "none",
-    shadowMd: "0 6px 20px rgba(0,0,0,0.12)",
+    shadowMd: "0 12px 40px rgba(17,17,19,0.14)",
     serif: "inherit",
 };
 
 // Boutons et titres réutilisés partout
 // Boutons en pilule, comme Apple : bleu plein pour l'action principale, contour bleu pour la secondaire
 const btnPrimary = (enabled = true) => ({
-    padding: "13px 22px", background: enabled ? T.accent : T.bgHover, color: enabled ? T.accentFg : T.faint,
+    padding: "15px 26px", background: enabled ? T.accent : T.bgHover, color: enabled ? T.accentFg : T.faint,
     border: "none", borderRadius: T.radius, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", width: "100%",
     cursor: enabled ? "pointer" : "not-allowed",
 });
-const btnSecondary = { padding: "12px 22px", background: "transparent", color: T.accent, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", cursor: "pointer", width: "100%" };
+const btnSecondary = { padding: "14px 26px", background: "transparent", color: T.accent, border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", cursor: "pointer", width: "100%" };
 const btnGhost = { padding: "10px", background: "transparent", color: T.accent, border: "none", borderRadius: T.radius, fontSize: 15, cursor: "pointer", width: "100%" };
 const pillBack = { display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", padding: "4px 0", fontSize: 14, color: T.muted, cursor: "pointer" };
 const eyebrow = { fontSize: 14, fontWeight: 400, color: T.muted, margin: "0 0 8px" };
-const h2Style = { fontFamily: T.serif, fontSize: 28, fontWeight: 700, color: T.text, margin: "0 0 10px", letterSpacing: "-0.022em", lineHeight: 1.12 };
+const h2Style = { fontFamily: T.serif, fontSize: "clamp(30px, 5vw, 38px)", fontWeight: 700, color: T.text, margin: "0 0 10px", letterSpacing: "-0.022em", lineHeight: 1.12 };
 
 // Choix de la langue (en haut à droite)
 function LangSwitch() {
@@ -275,18 +276,18 @@ function LangSwitch() {
 // En-tête commun
 function Header({ go, registered }) {
     return (
-          <header style={{ position: "sticky", top: 0, zIndex: 50, background: "#fff", borderBottom: `1px solid ${T.border}` }}>
-            <div style={{ maxWidth: 1120, margin: "0 auto", padding: "0 clamp(16px, 4vw, 24px)", height: 62, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <header style={{ position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.94)" }}>
+            <div style={{ maxWidth: 1120, margin: "0 auto", padding: "0 clamp(16px, 4vw, 24px)", height: 72, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
               <button onClick={() => go("welcome")} aria-label={tr("Accueil", "Home")} style={{ display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-                <span style={{ fontFamily: T.serif, fontSize: "clamp(16px, 4.6vw, 18px)", fontWeight: 700, color: T.text, whiteSpace: "nowrap" }}>Tu pars où ?</span>
+                <span style={{ fontFamily: T.serif, fontSize: 20, letterSpacing: "-0.03em", fontWeight: 800, color: T.text, whiteSpace: "nowrap" }}>Tu pars où ?</span>
               </button>
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <LangSwitch />
               <nav className="tpo-nav" style={{ display: "flex", alignItems: "center" }}>
-                <button className="tpo-hide-xs" onClick={() => go("map")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, cursor: "pointer", padding: 0 }}>{tr("Carte", "Map")}</button>
-                <button className="tpo-hide-xs" onClick={() => go("directory")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, cursor: "pointer", padding: 0 }}>{tr("Annuaire", "Directory")}</button>
-                {!registered && <button onClick={() => go("lookup")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>{tr("Connexion", "Log in")}</button>}
-                <button onClick={() => go(registered ? "matches" : "register")} style={{ background: "none", border: "none", padding: 0, fontSize: 15, fontWeight: 600, color: T.accent, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <button className="tpo-hide-xs" onClick={() => go("map")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, fontWeight: 500, cursor: "pointer", padding: 0 }}>{tr("Carte", "Map")}</button>
+                <button className="tpo-hide-xs" onClick={() => go("directory")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, fontWeight: 500, cursor: "pointer", padding: 0 }}>{tr("Annuaire", "Directory")}</button>
+                {!registered && <button onClick={() => go("lookup")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, fontWeight: 500, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>{tr("Connexion", "Log in")}</button>}
+                <button onClick={() => go(registered ? "matches" : "register")} style={{ background: T.accent, border: "none", borderRadius: 99, padding: "10px 18px", fontSize: 15, fontWeight: 600, color: T.accentFg, cursor: "pointer", whiteSpace: "nowrap" }}>
                   {registered ? tr("Mon espace", "My space") : tr("S'inscrire", "Sign up")}
                 </button>
               </nav>
@@ -300,7 +301,7 @@ function Header({ go, registered }) {
 function Footer({ go }) {
     const link = { background: "none", border: "none", padding: 0, color: T.muted, fontSize: 14, cursor: "pointer" };
     return (
-          <footer style={{ marginTop: "auto", background: T.bgSoft }}>
+          <footer style={{ marginTop: "auto", borderTop: `1px solid ${T.border}` }}>
             <div style={{ maxWidth: 1120, margin: "0 auto", padding: "22px clamp(16px, 4vw, 24px) 28px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, }}>
               <p style={{ fontSize: 14, color: T.muted }}>{tr("Un site fait par Paul, étudiant en BBA à emlyon. Projet étudiant, non affilié à l'école.", "A site made by Paul, BBA student at emlyon. Student project, not affiliated with the school.")}</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
@@ -360,7 +361,7 @@ function BottomNav({ go, registered, screen, section }) {
 }
 
 const inputStyle = {
-    width: "100%", height: 48, padding: "0 14px",
+    width: "100%", height: 54, padding: "0 18px",
     border: `1px solid ${T.borderStrong}`, borderRadius: T.radius,
     background: T.bgCard, color: T.text, fontSize: 15,
     fontFamily: "inherit", outline: "none", transition: "border-color 0.15s",
@@ -459,7 +460,7 @@ function DestSearch({ value, onChange, onSelect, cityMode = false, cities = null
                   <input type="text" placeholder={cityMode ? bare ? tr("Ville de ton stage", "Your internship city") : tr("Londres, Dubaï, Shanghai…", "London, Dubai, Shanghai…") : bare ? tr("Ville ou université", "City or university") : tr("Milan, Corée du Sud, Bocconi…", "Milan, South Korea, Bocconi…")} value={value}
                             onChange={e => { typed.current = true; onChange(e.target.value); }} onKeyDown={handleKey}
                             onFocus={() => results.length > 0 && value.length >= 2 && setOpen(true)}
-                            autoComplete="off" aria-label={tr("Destination", "Destination")} style={bare ? { ...inputStyle, height: 52, border: "none", background: "transparent", fontSize: 16 } : inputStyle} />
+                            autoComplete="off" aria-label={tr("Destination", "Destination")} style={bare ? { ...inputStyle, height: 60, border: "none", background: "transparent", fontSize: 17 } : inputStyle} />
             {open && (
                     <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radius, zIndex: 9999, overflow: "hidden", boxShadow: T.shadowMd }}>
                       {results.map((d, i) => (
@@ -965,24 +966,29 @@ export default function App() {
               const found = intern ? getCityResults(typed, mapCities)[0] : city ? { city: city.city, country: city.country } : getResults(typed)[0];
               if (found) pickHome(found);
         }
-        const link = { background: "none", border: "none", padding: 0, fontSize: 15, color: T.accent, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer", textAlign: "left" };
+        const link = { background: "none", border: "none", padding: 0, fontSize: 15, color: T.text, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer", textAlign: "left" };
         return (
           <Page go={go} registered={registered} width={1072}>
-                <h1 style={{ fontSize: "clamp(28px, 4vw, 38px)", fontWeight: 700, color: T.text, margin: "0 0 8px", lineHeight: 1.15, letterSpacing: "-0.015em" }}>
+                <div className="tpo-top">
+                <h1 style={{ fontSize: "clamp(36px, 6vw, 60px)", fontWeight: 800, color: T.text, margin: "0 auto 14px", maxWidth: 760, lineHeight: 1.04, letterSpacing: "-0.04em", textWrap: "balance" }}>
                   {tr("Qui d'emlyon part au même endroit que toi\u00a0?", "Who from emlyon is going to the same place as you?")}
                 </h1>
-                <p style={{ fontSize: "clamp(16px, 2vw, 18px)", color: T.muted, margin: "0 0 24px" }}>
+                <p style={{ fontSize: "clamp(16px, 2vw, 18px)", color: T.muted, margin: "0 auto 30px", maxWidth: 620, textWrap: "balance" }}>
                   {tr("Cherche ta ville, inscris-toi, et écris-leur sur WhatsApp avant de partir.", "Find your city, sign up, and message them on WhatsApp before you leave.")}
                 </p>
+                <div className="tpo-seg" role="group" aria-label={tr("Type de départ", "Type of trip")}>
+                  {[["exchange", tr("En échange", "On exchange")], ["internship", tr("En stage", "Internship")]].map(([v, l]) => (
+                    <button key={v} type="button" aria-pressed={homeTrip === v} onClick={() => { if (homeTrip !== v) { setHomeTrip(v); setHomeQuery(""); setHomePick(null); } }}>{l}</button>
+                  ))}
+                </div>
                 <form className="tpo-search" onSubmit={e => { e.preventDefault(); search(); }}>
                   <div className="tpo-search-q">
                     <DestSearch key={homeTrip} bare value={homeQuery} cityMode={intern} cities={mapCities} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
                   </div>
-                  <select aria-label={tr("Type de départ", "Type of trip")} value={homeTrip} onChange={e => { setHomeTrip(e.target.value); setHomeQuery(""); setHomePick(null); }}>
-                    <option value="exchange">{tr("En échange", "On exchange")}</option>
-                    <option value="internship">{tr("En stage", "Internship")}</option>
-                  </select>
-                  <button type="submit">{tr("Rechercher", "Search")}</button>
+                  <button type="submit" aria-label={tr("Rechercher", "Search")}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d={NAV_ICONS.search} /></svg>
+                    <span>{tr("Rechercher", "Search")}</span>
+                  </button>
                 </form>
                 {manual && (
                   <button type="button" onClick={() => { setForm(f => ({ ...f, ...pickerState(null), manualSchool: true, orgName: typed })); setDestPreview({ count: 0, initials: [] }); go("register"); }} style={{ ...link, marginTop: 12 }}>
@@ -990,9 +996,10 @@ export default function App() {
                   </button>
                 )}
                 {pick && (
-                  <div id="tpo-pick" role="status" style={{ maxWidth: 720, marginTop: 16, padding: "18px 20px", borderRadius: T.radius, background: T.bgSoft, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px 24px" }}>
-                    <div style={{ flex: "1 1 280px" }}>
-                      <p style={{ margin: 0, fontSize: 18, fontWeight: 600, color: T.text, lineHeight: 1.35 }}>
+                  <div id="tpo-pick" role="status" style={{ maxWidth: 640, margin: "16px auto 0", padding: "20px 22px", borderRadius: T.radiusLg, background: T.bgSoft, textAlign: "left", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px 18px" }}>
+                    {CITY_PHOTOS[pick.dest.city] && <img src={CITY_PHOTOS[pick.dest.city].src} alt="" style={{ width: 76, height: 76, objectFit: "cover", borderRadius: 16 }} />}
+                    <div style={{ flex: "1 1 210px" }}>
+                      <p style={{ margin: 0, fontSize: 19, letterSpacing: "-0.01em", fontWeight: 700, color: T.text, lineHeight: 1.35 }}>
                         {pick.cityCount > 0
                           ? tr(`${pick.cityCount} étudiant${pick.cityCount > 1 ? "s" : ""} emlyon ${pick.cityCount > 1 ? "partent" : "part"} à ${pick.dest.city}`, `${pick.cityCount} emlyon student${pick.cityCount > 1 ? "s are" : " is"} going to ${cityName(pick.dest.city)}`)
                           : tr(`Personne n'est encore inscrit à ${pick.dest.city}`, `Nobody has signed up for ${cityName(pick.dest.city)} yet`)}
@@ -1008,7 +1015,8 @@ export default function App() {
                       : <button onClick={() => startRegister(pick.dest)} style={{ ...btnPrimary(), width: "auto" }}>{tr("M'inscrire", "Sign up")}</button>}
                   </div>
                 )}
-                <div style={{ marginTop: 40 }}>
+                </div>
+                <div style={{ marginTop: "clamp(44px, 6vw, 72px)" }}>
                   <Cities T={T} cities={mapCities} onPick={c => { pickHome({ city: c.city, country: c.country }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
                 </div>
           </Page>
