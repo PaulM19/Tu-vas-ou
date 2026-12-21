@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { MAP_W, MAP_H, CITY_POS } from "./mapData";
 import { ShareBar, SITE_URL, mapMessage, waButton, WhatsAppIcon } from "./share";
 import { Avatar, LinkedinButton } from "./Avatar";
-import { tr, cityName, countryName } from "./i18n";
+import { tr, cityName, countryName, periodLabel } from "./i18n";
 
 // Une ville n'apparaît que si au moins MIN_SHOW étudiants y partent (avec le filtre de semestre choisi).
 // À 1, toutes les villes sont visibles. Passer à 2 masque les villes où un étudiant est seul
@@ -279,7 +279,6 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
               const entry = (people || []).find(c => c.city === selected.city && c.country === selected.country);
               const list = (entry?.people || []).filter(p => sem === "all" || p.semester === sem);
               const hidden = Math.max(0, selected.n - list.length);
-              const SEM = { fall: "Fall", spring: "Spring", double: tr("Double diplôme", "Double degree") };
               return (
                 <div style={{ ...card, padding: "18px 20px", marginTop: 10, ...extra }}>
                   <p style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 500, color: T.text }}>{cityName(selected.city)} <span style={{ color: T.muted, fontWeight: 400 }}>· {countryName(selected.country)}</span></p>
@@ -297,7 +296,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                       {list.map((p, i) => (
                         <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: `1px solid ${T.border}`, fontSize: 14 }}>
                           <span style={{ color: T.text }}>{p.name}{p.me && <span style={{ color: T.muted }}> {tr("(toi)", "(you)")}</span>}</span>
-                          <span style={{ color: T.muted, textAlign: "right", minWidth: 0 }}>{p.tripType === "internship" ? `${tr("Stage", "Internship")} · ${p.school}` : p.tripType === "freemover" ? `Freemover · ${p.school}` : p.school}{p.semester && SEM[p.semester] ? ` · ${p.tripType && p.tripType !== "exchange" && p.semester === "double" ? tr("Année complète", "Full year") : SEM[p.semester]}` : ""}</span>
+                          <span style={{ color: T.muted, textAlign: "right", minWidth: 0 }}>{p.tripType === "internship" ? `${tr("Stage", "Internship")} · ${p.school}` : p.tripType === "freemover" ? `Freemover · ${p.school}` : p.school}{periodLabel(p.semester, p.tripType) ? ` · ${periodLabel(p.semester, p.tripType)}` : ""}</span>
                         </div>
                       ))}
                       {hidden > 0 && <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint }}>{hidden === selected.n ? tr("Personne ne s'affiche ici.", "Nobody is shown here.") : tr(`+ ${hidden} qui ne s'affiche${hidden > 1 ? "nt" : ""} pas sur la carte.`, `+ ${hidden} not shown on the map.`)}</p>}
@@ -320,7 +319,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
 
         <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>{tr("Où part la promo ?", "Where is the class going?")}</h1>
         <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px", lineHeight: 1.6 }}>
-          {token ? tr("Clique sur une ville pour voir qui y part.", "Click a city to see who's going there.") : tr("Chaque point bleu est une ville d'échange. Plus il est gros, plus il y a d'étudiants.", "Each blue dot is a destination city. The bigger it is, the more students there are.")}
+          {token ? tr("Clique sur une ville pour voir qui y part.", "Click a city to see who's going there.") : tr("Chaque point bleu est une ville où part au moins un étudiant, en échange ou en stage. Plus il est gros, plus il y a d'étudiants.", "Each blue dot is a destination city. The bigger it is, the more students there are.")}
         </p>
 
         {token && me && onMapSettings && (
@@ -549,7 +548,6 @@ export function Directory({ T, people, token, onLogin, sem = "all", title = true
     catch (e) { setErr(e.message); }
     setBusy(null);
   };
-  const SEM = { fall: "Fall", spring: "Spring", double: tr("Double diplôme", "Double degree") };
   const all = useMemo(() => (people || []).flatMap(c => c.people.map(p => ({ ...p, city: c.city, country: c.country })))
     .filter(p => !p.me && (sem === "all" || p.semester === sem))
     .sort((a, b) => a.name.localeCompare(b.name, "fr")), [people, sem]);
@@ -582,7 +580,7 @@ export function Directory({ T, people, token, onLogin, sem = "all", title = true
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: T.text }}>{p.name}</p>
                 <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {cityName(p.city)} · {p.tripType === "internship" ? `${tr("Stage", "Internship")} · ` : ""}{p.school}{SEM[p.semester] ? ` · ${SEM[p.semester]}` : ""}
+                  {cityName(p.city)} · {p.tripType === "internship" ? `${tr("Stage", "Internship")} · ` : ""}{p.school}{periodLabel(p.semester, p.tripType) ? ` · ${periodLabel(p.semester, p.tripType)}` : ""}
                 </p>
               </div>
               <LinkedinButton url={p.linkedin} size={34} />

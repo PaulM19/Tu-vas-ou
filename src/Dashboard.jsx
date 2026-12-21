@@ -4,7 +4,7 @@ import { avatarColor } from "./avatarColor";
 import { waButton, WhatsAppIcon } from "./share";
 import { Avatar, LinkedinButton } from "./Avatar";
 import { connectAction } from "./WorldMap";
-import { tr, getLang, cityName, countryName, cityEn, inCountry as inCountryLabel } from "./i18n";
+import { tr, getLang, cityName, countryName, cityEn, inCountry as inCountryLabel, periodLabel } from "./i18n";
 
 // Espace personnel de l'étudiant connecté : un seul endroit, simple et lisible,
 // pour retrouver sa destination, ses matchs, sa préparation et son profil.
@@ -344,7 +344,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                   {curAlumni.length > 0 && (
                     <div id="sec-anciens" style={{ scrollMarginTop: 100, marginTop: 32 }}>
                       <h2 style={h2}>{tr(`Anciens à ${city}`, `Alumni in ${city}`)}</h2>
-                      <p style={lead}>{tr("Ils y sont déjà allés. Demande-leur conseil : logement, cours, bons plans.", "They've already been there. Ask them for advice: housing, classes, tips.")}</p>
+                      <p style={lead}>{trip === "internship" ? tr("Ils y sont déjà allés. Demande-leur conseil : logement, quartiers, bons plans.", "They've already been there. Ask them for advice: housing, neighbourhoods, tips.") : tr("Ils y sont déjà allés. Demande-leur conseil : logement, cours, bons plans.", "They've already been there. Ask them for advice: housing, classes, tips.")}</p>
                       <div style={{ borderTop: `1px solid ${T.border}` }}>
                         {curAlumni.map(s => <StudentCard key={s.id} student={s} />)}
                       </div>
@@ -388,7 +388,7 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                       )}
                       <p style={row}><span style={{ color: T.muted }}>WhatsApp · </span>{me.whatsapp || "—"}</p>
                       <p style={row}><span style={{ color: T.muted }}>{TRIP[mt]} · </span>{md.school}, {cityName(md.city)}
-                        <span style={{ color: T.muted }}> · {mt !== "exchange" && me.semester === "double" ? tr("Année complète", "Full year") : (me.semester === "double" ? tr("Double diplôme", "Double degree") : me.semester === "spring" ? "Spring" : "Fall")}</span></p>
+                        <span style={{ color: T.muted }}> · {periodLabel(me.semester, mt)}</span></p>
                     </div>
                   );
                 })()}

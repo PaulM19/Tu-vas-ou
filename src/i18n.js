@@ -79,6 +79,11 @@ export const countryName = c => (LANG === "en" && c ? COUNTRIES_EN[c] || c : c);
 export const cityName = c => (LANG === "en" && c ? CITIES_EN[c] || c : c);
 export const countryEn = c => COUNTRIES_EN[c] || c;
 export const cityEn = c => CITIES_EN[c] || c;
+// Semestre affiché : un stage n'a pas de semestre « Fall / Spring », on montre les mois
+export function periodLabel(semester, tripType = "exchange") {
+    if (tripType === "internship") return { fall: tr("Sept – Déc", "Sept – Dec"), spring: tr("Janv – Juin", "Jan – June"), double: tr("Année complète", "Full year") }[semester] || "";
+    return { fall: "Fall", spring: "Spring", double: tripType === "freemover" ? tr("Année complète", "Full year") : tr("Double diplôme", "Double degree") }[semester] || "";
+}
 // Saisie libre (stage, freemover) : un nom anglais connu est enregistré sous son nom français,
 // pour que « Italy » et « Italie » donnent les mêmes matchs.
 export const toFrCountry = c => COUNTRIES_FR[(c || "").trim().toLowerCase()] || c;

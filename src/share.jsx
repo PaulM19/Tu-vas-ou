@@ -7,16 +7,16 @@ export const SITE_URL = "https://tu-pars-ou.vercel.app";
 const SEM_LABEL = { fall: ["au Fall", "in the fall"], spring: ["au Spring", "in the spring"], double: ["en double diplôme", "for a double degree"] };
 
 // Message partagé par un étudiant inscrit
-export function destinationMessage(dest, semester) {
-  const when = SEM_LABEL[semester] ? ` ${tr(...SEM_LABEL[semester])}` : "";
-  return tr(`Je pars à ${dest.city}${when}. Et toi, tu pars où en échange ?\n` +
-            `Trouve les étudiants emlyon qui partent au même endroit que toi : ${SITE_URL}`,
-            `I'm going to ${cityEn(dest.city)}${when}. Where are you going abroad?\n` +
-            `Find the emlyon students going to the same place as you: ${SITE_URL}`);
+export function destinationMessage(dest, semester, tripType = "exchange") {
+  const when = tripType === "internship" ? ` ${tr("en stage", "for an internship")}` : tripType === "exchange" && SEM_LABEL[semester] ? ` ${tr(...SEM_LABEL[semester])}` : "";
+  return tr(`Je pars à ${dest.city}${when}. Et toi, tu pars où ?\n` +
+            `Échange ou stage, trouve les étudiants emlyon qui partent au même endroit que toi : ${SITE_URL}`,
+            `I'm going to ${cityEn(dest.city)}${when}. Where are you going?\n` +
+            `Exchange or internship, find the emlyon students going to the same place as you: ${SITE_URL}`);
 }
 
 // Message partagé depuis la carte (le lien mène à la page d'accueil)
-export const mapMessage = () => tr(`Regarde où part la promo emlyon en échange :\n${SITE_URL}`, `See where the emlyon class is going abroad:\n${SITE_URL}`);
+export const mapMessage = () => tr(`Regarde où part la promo emlyon, en échange ou en stage :\n${SITE_URL}`, `See where the emlyon class is going, on exchange or internship:\n${SITE_URL}`);
 
 // Vert WhatsApp, un peu foncé pour que le texte blanc reste lisible
 export const WA_GREEN = "#1DA851";

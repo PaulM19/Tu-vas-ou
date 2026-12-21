@@ -3,7 +3,7 @@ import WorldMap, { HomeGlobe, DirectoryPage } from "./WorldMap";
 import { ShareBar, SITE_URL, destinationMessage, waButton, WhatsAppIcon } from "./share";
 import { avatarColor } from "./avatarColor";
 import { Avatar, LinkedinButton } from "./Avatar";
-import { tr, getLang, setLang, onLangChange, countryName, cityName, countryEn, cityEn, toFrCountry, toFrCity, plural } from "./i18n";
+import { tr, getLang, setLang, onLangChange, countryName, cityName, countryEn, cityEn, toFrCountry, toFrCity, plural, periodLabel } from "./i18n";
 import Dashboard, { DestinationBanner, departProgress, yearLabel } from "./Dashboard";
 const DOMAIN = "@edu.em-lyon.com";
 
@@ -421,12 +421,33 @@ function EmailInput({ value, onChange, onEnter }) {
         );
 }
 
-function DestSearch({ value, onChange, onSelect }) {
+// Villes proposées pour un stage : celles des partenaires, celles de la carte et quelques grandes villes
+const MORE_CITIES = [["Paris", "France"], ["Lyon", "France"], ["Londres", "Royaume-Uni"], ["Genève", "Suisse"], ["Zurich", "Suisse"], ["Bruxelles", "Belgique"], ["Luxembourg", "Luxembourg"], ["Amsterdam", "Pays-Bas"], ["Berlin", "Allemagne"], ["Madrid", "Espagne"], ["Lisbonne", "Portugal"], ["Dublin", "Irlande"], ["New York", "États-Unis"], ["San Francisco", "États-Unis"], ["Montréal", "Canada"], ["Dubaï", "Émirats arabes unis"], ["Dakar", "Sénégal"], ["Casablanca", "Maroc"], ["Abidjan", "Côte d'Ivoire"], ["Tokyo", "Japon"], ["Sydney", "Australie"]].map(([city, country]) => ({ city, country }));
+function getCityResults(q, mapCities) {
+    const typed = q.trim();
+    if (typed.length < 2) return [];
+    const n = norm(typed), seen = new Set(), list = [];
+    for (const { city, country } of [...(mapCities || []), ...DESTINATIONS, ...MORE_CITIES]) {
+          const k = norm(`${city}|${country}`);
+          if (seen.has(k) || ![city, cityEn(city), country, countryEn(country)].some(v => norm(v || "").includes(n))) continue;
+          seen.add(k); list.push({ city, country });
+    }
+    const starts = d => (norm(d.city).startsWith(n) || norm(cityEn(d.city)).startsWith(n) ? 0 : 1);
+    const top = list.sort((a, b) => starts(a) - starts(b)).slice(0, 6);
+    // Ville absente de la liste : on peut quand même la choisir
+    if (!top.some(d => norm(d.city) === n || norm(cityEn(d.city)) === n)) top.push({ city: typed[0].toUpperCase() + typed.slice(1), country: "", free: true });
+    return top;
+}
+
+// cities : null = recherche d'une université partenaire ; liste (carte) = recherche d'une ville, pour un stage
+function DestSearch({ value, onChange, onSelect, cityMode = false, cities = null }) {
     const [open, setOpen] = useState(false);
     const [hi, setHi] = useState(0);
-    const results = getResults(value);
+    const results = cityMode ? getCityResults(value, cities) : getResults(value);
     const ref = useRef(null);
-    useEffect(() => { setHi(0); setOpen(results.length > 0 && value.length >= 2); }, [value]);
+    const picked = useRef(false);   // après un choix, la liste ne se rouvre pas
+    useEffect(() => { setHi(0); setOpen(!picked.current && results.length > 0 && value.length >= 2); picked.current = false; }, [value]);
+    const choose = d => { picked.current = true; onSelect(d); setOpen(false); };
     useEffect(() => {
           const fn = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
           document.addEventListener("mousedown", fn);
@@ -436,22 +457,22 @@ function DestSearch({ value, onChange, onSelect }) {
           if (!open) return;
           if (e.key === "ArrowDown") { e.preventDefault(); setHi(h => Math.min(h + 1, results.length - 1)); }
           if (e.key === "ArrowUp") { e.preventDefault(); setHi(h => Math.max(h - 1, 0)); }
-          if (e.key === "Enter" && results[hi]) { e.preventDefault(); onSelect(results[hi]); setOpen(false); }
+          if (e.key === "Enter" && results[hi]) { e.preventDefault(); choose(results[hi]); }
           if (e.key === "Escape") setOpen(false);
     }
     return (
           <div ref={ref} style={{ position: "relative" }}>
-                  <input type="text" placeholder={tr("Milan, Corée du Sud, Bocconi…", "Milan, South Korea, Bocconi…")} value={value}
+                  <input type="text" placeholder={cityMode ? tr("Londres, Dubaï, Shanghai…", "London, Dubai, Shanghai…") : tr("Milan, Corée du Sud, Bocconi…", "Milan, South Korea, Bocconi…")} value={value}
                             onChange={e => onChange(e.target.value)} onKeyDown={handleKey}
                             onFocus={() => results.length > 0 && value.length >= 2 && setOpen(true)}
                             autoComplete="off" style={inputStyle} />
             {open && (
                     <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: T.bgCard, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, zIndex: 9999, overflow: "hidden", boxShadow: T.shadowMd }}>
                       {results.map((d, i) => (
-                                  <div key={i} onMouseDown={() => { onSelect(d); setOpen(false); }} onMouseEnter={() => setHi(i)}
+                                  <div key={i} onMouseDown={() => choose(d)} onMouseEnter={() => setHi(i)}
                                                   style={{ padding: "11px 14px", background: i === hi ? T.bgHover : "transparent", cursor: "pointer", borderBottom: i < results.length - 1 ? `1px solid ${T.border}` : "none" }}>
-                                                  <span style={{ fontSize: 14, fontWeight: 500, color: T.text }}>{d.school}</span>
-                                                  <span style={{ fontSize: 12, color: T.muted, marginLeft: 8 }}>{placeLabel(d)}</span>
+                                                  <span style={{ fontSize: 14, fontWeight: 500, color: T.text }}>{cityMode ? cityName(d.city) : d.school}</span>
+                                                  <span style={{ fontSize: 12, color: T.muted, marginLeft: 8 }}>{!cityMode ? placeLabel(d) : d.free ? tr("Choisir cette ville", "Use this city") : countryName(d.country)}</span>
                                   </div>
                                 ))}
                     </div>
@@ -484,8 +505,8 @@ function SemCard({ label, sub, active, onClick }) {
 // ── Type de départ : échange, freemover ou stage ──
 const TRIP_OPTIONS = [
     { val: "exchange", get label() { return tr("Échange", "Exchange"); }, get sub() { return tr("Université partenaire", "Partner university"); } },
-    { val: "freemover", label: "Freemover", get sub() { return tr("Université hors accords", "Non-partner university"); } },
     { val: "internship", get label() { return tr("Stage", "Internship"); }, get sub() { return tr("En entreprise", "At a company"); } },
+    { val: "freemover", label: "Freemover", get sub() { return tr("Université hors accords", "Non-partner university"); } },
 ];
 const TRIP_LABELS = { get exchange() { return tr("Échange", "Exchange"); }, freemover: "Freemover", get internship() { return tr("Stage", "Internship"); } };
 const COUNTRIES = [...new Set(DESTINATIONS.map(d => d.country))].sort((a, b) => a.localeCompare(b, "fr"));
@@ -494,12 +515,14 @@ const placeLabel = d => `${cityName(d.city)} · ${countryName(d.country)}`;
 
 // Semestre : « Double diplôme » n'a de sens que pour un échange
 function semesterOptions(tripType) {
+    // Stage : les mois d'abord, pas « Fall / Spring »
+    if (tripType === "internship") return [["fall", tr("1er semestre", "1st semester")], ["spring", tr("2e semestre", "2nd semester")], ["double", tr("Sept – Juin", "Sept – June")]]
+          .map(([val, sub]) => ({ val, label: periodLabel(val, "internship"), sub }));
     return tripType === "exchange" ? SEMESTER_OPTIONS
           : SEMESTER_OPTIONS.map(o => (o.val === "double" ? { val: "double", label: tr("Année complète", "Full year"), sub: tr("Sept – Juin", "Sept – June") } : { val: o.val, label: o.label, sub: o.sub }));
 }
 function semLabel(semester, tripType) {
-    if (semester === "double" && tripType && tripType !== "exchange") return tr("Année complète", "Full year");
-    return SEMESTER_LABELS[semester] || semester;
+    return periodLabel(semester, tripType) || semester;
 }
 
 // Destination choisie dans le formulaire (ou null si incomplète)
@@ -573,7 +596,7 @@ function StudentCard({ student, isNew = false }) {
           ? { href: `https://wa.me/${student.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(student.alumni
               ? tr(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?. Je pars à ${student.destination.city} et j'aurais quelques questions, tu aurais 5 minutes ?`, `Hi ${student.firstName}! I found you on Tu pars où ?. I'm going to ${cityEn(student.destination.city)} and have a few questions, do you have 5 minutes?`)
               : tr(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?, je pars aussi à ${student.destination.city}.`, `Hi ${student.firstName}! I found you on Tu pars où ?, I'm also going to ${cityEn(student.destination.city)}.`))}`, label: "WhatsApp", ext: true }
-          : student.email ? { href: `mailto:${student.email}?subject=${encodeURIComponent(tr("Tu pars où en échange ? — ", "Tu pars où ? — ") + student.destination.school)}`, label: "Email" } : null;
+          : student.email ? { href: `mailto:${student.email}?subject=${encodeURIComponent("Tu pars où ? — " + student.destination.school)}`, label: "Email" } : null;
     return (
           <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 0", borderBottom: `1px solid ${T.border}` }}>
             <Avatar name={`${student.firstName} ${student.lastName}`} photo={student.photo} />
@@ -718,10 +741,10 @@ function ProfileForm({ me, onSave, onCancel }) {
 
 // Politique de confidentialité, version anglaise
 const PRIVACY_EN = [
-    { title: "Who are we?", content: "Tu pars où en échange ? is an app built by emlyon students for emlyon students going abroad on an academic exchange. This project is not officially affiliated with emlyon business school." },
+    { title: "Who are we?", content: "Tu pars où ? is an app built by emlyon students for emlyon students going on an academic exchange or an internship. This project is not officially affiliated with emlyon business school." },
     { title: "What data do we collect?", content: "When you sign up, we collect: your first and last name, your @edu.em-lyon.com email address, the type of trip (exchange, freemover or internship), your destination (university or company, city, country), your semester or period, what you're looking for (flatshare, friends…) and your WhatsApp number. For an internship or a freemover, we also store the approximate coordinates of the city, to place it on the map." },
     { title: "Why do we collect this data?", content: "For two reasons. First, to connect you with the other emlyon students going to the same place as you. Second, to help you settle in your city: our team draws on the experience of former students who went to the same places to find the best tips for each city (housing, transport, paperwork, daily life). Your destination, semester, what you're looking for and your contact details may be used to recommend these tips to you." },
-    { title: "Who can see my data?", content: "Your matches see your name, destination, semester, what you're looking for and your WhatsApp number. Your matches are the registered emlyon students going to the same university (or company) as you, and those in the same city when one of you is on an internship or a freemover. All logged-in emlyon students can see on the map and in the directory your first name, the initial of your last name, your school and your semester (see below). Other registered students can ask to connect with you from the directory: your WhatsApp is only shown to them if you accept. The project team has access to send you recommendations suited to your destination. Your email is never shown to other students. Your data is never sold or passed on to third parties." },
+    { title: "Who can see my data?", content: "Your matches see your name, destination, semester, what you're looking for and your WhatsApp number. Your matches are the registered emlyon students going to the same university (or company) as you, and those in the same city when one of you is on an internship or a freemover. All logged-in emlyon students can see on the map and in the directory your first name, the initial of your last name, your school or company and your semester (see below). Other registered students can ask to connect with you from the directory: your WhatsApp is only shown to them if you accept. The project team has access to send you recommendations suited to your destination. Your email is never shown to other students. Your data is never sold or passed on to third parties." },
     { title: "The class map", content: "The map shows where students are going. Visitors who aren't logged in only see the number of students per city. Logged-in emlyon students (address verified by a code sent by email) can click on a city to see who's going there: first name, initial of the last name, university or company, type of trip and semester. Your full last name only appears if you tick \u201cShow my full last name\u201d in your space. Your email and WhatsApp number never appear there. You're visible by default, and you can remove yourself from the map or go back to the initial at any time in your space (\u201cMy profile\u201d section)." },
     { title: "Stop receiving tips", content: "You can ask at any time to stop receiving recommendations by writing to monzatpaul@gmail.com. You stay registered and keep access to your matches." },
     { title: "How long do we keep your data?", content: "Your data is kept until the end of the academic year of your stay, or until you ask for it to be deleted. If you stay as an alumnus (\u201cStay as alumni after my stay\u201d box, ticked by default at sign-up and which you can untick at any time), your name, destination, year of your stay and WhatsApp number remain visible to students going to the same destination, until you untick the box or delete your account." },
@@ -752,6 +775,7 @@ export default function App() {
     const [error, setError] = useState("");
     const [mapCities, setMapCities] = useState(null);       // villes de la carte (globe de l'accueil, accroche)
     const [homeQuery, setHomeQuery] = useState("");
+    const [homeTrip, setHomeTrip] = useState("exchange");   // « En échange » ou « En stage » sur l'accueil
     const [homePick, setHomePick] = useState(null);         // destination tapée sur l'accueil + aperçu
     const [dashSection, setDashSection] = useState(null);   // section de « Mon espace » à afficher
 
@@ -910,6 +934,12 @@ export default function App() {
   }
   // Inscription avec la destination déjà choisie sur l'accueil
   function startRegister(d) {
+        if (homeTrip === "internship") {
+              setForm(f => ({ ...f, ...pickerState(null), tripType: "internship", city: d ? cityName(d.city) : "", country: d?.country ? countryName(d.country) : "", semester: "spring" }));
+              setDestPreview({ count: 0, initials: [] });
+              if (d?.country) getCityPreview(d.city, d.country).then(setDestPreview).catch(() => {});
+              return go("register");
+        }
         if (d?.school) setForm(f => ({ ...f, ...pickerState(null), destQuery: `${d.school} – ${cityName(d.city)}`, destination: { school: d.school, city: d.city, country: d.country } }));
         go("register");
   }
@@ -962,16 +992,22 @@ export default function App() {
                   {tr("emlyon · Promo 2026–2027", "emlyon · Class of 2026–2027")}
                 </p>
                 <h1 style={{ fontFamily: T.serif, fontSize: "clamp(42px, 6.4vw, 68px)", fontWeight: 700, color: T.text, margin: "0 0 20px", lineHeight: 1.04, letterSpacing: "-0.035em" }}>
-                  {tr("Tu pars où en échange\u00a0?", "Where are you going abroad?")}
+                  {tr("Tu pars où\u00a0?", "Where are you going?")}
                 </h1>
                 <p style={{ fontSize: "clamp(18px, 2vw, 21px)", color: T.muted, margin: "0 0 28px", lineHeight: 1.5, maxWidth: 460, letterSpacing: "-0.01em" }}>
-                  {tr("Trouve les étudiants emlyon qui partent au même endroit que toi.", "Find the emlyon students going to the same place as you.")}
+                  {tr("En échange ou en stage, trouve les étudiants emlyon qui partent au même endroit que toi.", "On exchange or for an internship, find the emlyon students going to the same place as you.")}
                 </p>
 
                 {/* Accroche : on tape sa destination et on voit tout de suite qui y part (avant de s'inscrire) */}
                 <div style={{ maxWidth: 460, margin: "0 0 18px" }}>
-                  <label style={{ display: "block", fontSize: 15, fontWeight: 600, color: T.text, margin: "0 0 8px" }}>{tr("Tape ta destination", "Type your destination")}</label>
-                  <DestSearch value={homeQuery} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
+                  <div role="group" aria-label={tr("Type de départ", "Type of trip")} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, padding: 4, borderRadius: 99, background: T.bgSoft, margin: "0 0 16px" }}>
+                    {[["exchange", tr("En échange", "On exchange")], ["internship", tr("En stage", "Internship")]].map(([v, l]) => (
+                      <button key={v} type="button" aria-pressed={homeTrip === v} onClick={() => { if (homeTrip !== v) { setHomeTrip(v); setHomeQuery(""); setHomePick(null); } }}
+                              style={{ padding: "10px 12px", border: "none", borderRadius: 99, cursor: "pointer", fontSize: 15, fontWeight: 600, background: homeTrip === v ? T.bgCard : "transparent", color: homeTrip === v ? T.text : T.muted, boxShadow: homeTrip === v ? "0 1px 4px rgba(0,0,0,0.12)" : "none" }}>{l}</button>
+                    ))}
+                  </div>
+                  <label style={{ display: "block", fontSize: 15, fontWeight: 600, color: T.text, margin: "0 0 8px" }}>{homeTrip === "internship" ? tr("Tape la ville de ton stage", "Type your internship city") : tr("Tape ta destination", "Type your destination")}</label>
+                  <DestSearch key={homeTrip} value={homeQuery} cityMode={homeTrip === "internship"} cities={mapCities} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
                 </div>
 
                 {pick ? (
@@ -996,7 +1032,7 @@ export default function App() {
                         {tr(`Personne n'est encore inscrit à ${pick.dest.city}. Sois le premier : on te prévient dès que quelqu'un te rejoint.`, `Nobody has signed up for ${cityName(pick.dest.city)} yet. Be the first: we'll let you know when someone joins.`)}
                       </p>
                     )}
-                    <button onClick={() => (pick.dest.school ? startRegister(pick.dest) : go("register"))} style={{ ...btnPrimary(), marginTop: 16 }}>
+                    <button onClick={() => startRegister(pick.dest)} style={{ ...btnPrimary(), marginTop: 16 }}>
                       {pick.cityCount > 0 ? tr("Voir qui part", "See who's going") : tr("M'inscrire", "Sign up")}
                     </button>
                     <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint, textAlign: "center" }}>
@@ -1006,7 +1042,7 @@ export default function App() {
                   </div>
                 ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: 12, maxWidth: 460 }}>
-                  <button onClick={() => (pick?.dest?.school ? startRegister(pick.dest) : go("register"))}
+                  <button onClick={() => startRegister(null)}
                           style={{ ...btnPrimary(), padding: "14px 18px", textAlign: "left" }}>
                     <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>{tr("Je m'inscris", "Sign up")}</span>
                     <span style={{ display: "block", fontSize: 13, fontWeight: 400, opacity: 0.85, marginTop: 2 }}>{tr("C'est ma première visite", "It's my first visit")}</span>
@@ -1134,7 +1170,7 @@ export default function App() {
 
           {regStep === 3 && (
             <div>
-              {stepHeader(3, form.past ? tr("Tu es parti où ?", "Where did you go?") : tr("Tu pars où ?", "Where are you going?"), tr("En échange, en freemover ou en stage.", "On exchange, as a freemover or for an internship."))}
+              {stepHeader(3, form.past ? tr("Tu es parti où ?", "Where did you go?") : tr("Tu pars où ?", "Where are you going?"), tr("En échange, en stage ou en freemover.", "On exchange, for an internship or as a freemover."))}
               <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
                 {/* Futur départ, ou ancien qui y est déjà allé */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -1269,7 +1305,7 @@ export default function App() {
                          setRegistered(data.student);
                          setMatches(data.matches || []); setSecondMatches(data.secondMatches || []); setAlumni({ main: data.alumni || [], second: data.secondAlumni || [] });
                        }}
-                       shareProps={{ url: SITE_URL, message: destinationMessage(registered.destination, registered.semester), title: tr("Plus on est d'inscrits, plus tu as de matchs", "The more people sign up, the more matches you get"), subtitle: tr("Envoie le lien dans ton groupe de promo.", "Send the link to your class group chat.") }}
+                       shareProps={{ url: SITE_URL, message: destinationMessage(registered.destination, registered.semester, registered.tripType), title: tr("Plus on est d'inscrits, plus tu as de matchs", "The more people sign up, the more matches you get"), subtitle: tr("Envoie le lien dans ton groupe de promo.", "Send the link to your class group chat.") }}
                        onLogout={() => { fetch("/api/matches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ logout: true }) }).catch(() => {}); saveToken(null); setToken(null); setRegistered(null); setMatches([]); setScreen("home"); window.scrollTo(0, 0); }}
                        onDelete={async () => {
                          try {
@@ -1305,10 +1341,10 @@ if (screen === "map") {
                         <h1 style={{ ...h2Style, fontSize: 34 }}>{tr("Politique de confidentialité", "Privacy policy")}</h1>
                         <p style={{ fontSize: 14, color: T.faint, margin: "0 0 48px" }}>{tr("Dernière mise à jour : novembre 2026", "Last updated: November 2026")}</p>
                   {tr([
-            { title: "Qui sommes-nous ?", content: "Tu pars où en échange ? est une application créée par des étudiants emlyon pour les étudiants emlyon qui partent en échange académique. Ce projet n'est pas affilié officiellement à emlyon business school." },
+            { title: "Qui sommes-nous ?", content: "Tu pars où ? est une application créée par des étudiants emlyon pour les étudiants emlyon qui partent en échange académique ou en stage. Ce projet n'est pas affilié officiellement à emlyon business school." },
             { title: "Quelles données collectons-nous ?", content: "Lors de ton inscription, nous collectons : ton prénom et ton nom, ton adresse email @edu.em-lyon.com, le type de départ (échange, freemover ou stage), ta destination (université ou entreprise, ville, pays), ton semestre ou ta période, ce que tu recherches (coloc, amis…) et ton numéro WhatsApp. Pour un stage ou un freemover, nous enregistrons aussi les coordonnées approximatives de la ville, pour la placer sur la carte." },
             { title: "Pourquoi collectons-nous ces données ?", content: "Pour deux raisons. D'abord, te mettre en relation avec les autres étudiants emlyon qui partent au même endroit que toi. Ensuite, t'aider à t'installer dans ta ville : notre équipe s'appuie sur l'expérience des anciens étudiants partis aux mêmes endroits pour repérer les meilleurs bons plans de chaque ville (logement, transports, démarches, vie sur place). Ta destination, ton semestre, ce que tu recherches et tes coordonnées peuvent être utilisés pour te recommander ces bons plans." },
-            { title: "Qui peut voir mes données ?", content: "Tes matchs voient ton nom, ta destination, ton semestre, ce que tu recherches et ton numéro WhatsApp. Tes matchs sont les étudiants emlyon inscrits qui vont dans la même université (ou la même entreprise) que toi, ainsi que ceux qui sont dans la même ville quand l'un de vous est en stage ou freemover. Tous les étudiants emlyon connectés peuvent voir sur la carte et dans l'annuaire ton prénom, l'initiale de ton nom, ton école et ton semestre (voir ci-dessous). Les autres étudiants inscrits peuvent te demander à se connecter depuis l'annuaire : ton WhatsApp ne leur est montré que si tu acceptes. L'équipe du projet y a accès pour t'envoyer des recommandations adaptées à ta destination. Ton email n'est jamais affiché aux autres étudiants. Tes données ne sont ni vendues ni transmises à des tiers." },
+            { title: "Qui peut voir mes données ?", content: "Tes matchs voient ton nom, ta destination, ton semestre, ce que tu recherches et ton numéro WhatsApp. Tes matchs sont les étudiants emlyon inscrits qui vont dans la même université (ou la même entreprise) que toi, ainsi que ceux qui sont dans la même ville quand l'un de vous est en stage ou freemover. Tous les étudiants emlyon connectés peuvent voir sur la carte et dans l'annuaire ton prénom, l'initiale de ton nom, ton école ou ton entreprise et ton semestre (voir ci-dessous). Les autres étudiants inscrits peuvent te demander à se connecter depuis l'annuaire : ton WhatsApp ne leur est montré que si tu acceptes. L'équipe du projet y a accès pour t'envoyer des recommandations adaptées à ta destination. Ton email n'est jamais affiché aux autres étudiants. Tes données ne sont ni vendues ni transmises à des tiers." },
             { title: "La carte de la promo", content: "La carte montre où partent les étudiants. Les visiteurs non connectés ne voient que le nombre d'étudiants par ville. Les étudiants emlyon connectés (adresse vérifiée par un code envoyé par email) peuvent cliquer sur une ville pour voir qui y part : prénom, initiale du nom, université ou entreprise, type de départ et semestre. Ton nom de famille complet n'apparaît que si tu coches « Afficher mon nom de famille en entier » dans ton espace. Ton email et ton numéro WhatsApp n'y apparaissent jamais. Tu es visible par défaut, et tu peux te retirer de la carte ou revenir à l'initiale à tout moment dans ton espace (partie « Mon profil »)." },
             { title: "Ne plus recevoir de bons plans", content: "Tu peux à tout moment demander à ne plus recevoir de recommandations en écrivant à monzatpaul@gmail.com. Tu restes inscrit et tu gardes l'accès à tes matchs." },
             { title: "Combien de temps garde-t-on tes données ?", content: "Tes données sont conservées jusqu'à la fin de l'année académique de ton séjour, ou jusqu'à ce que tu demandes leur suppression. Si tu restes ancien (case « Rester ancien après mon séjour », cochée par défaut à l'inscription et que tu peux décocher à tout moment), ton nom, ta destination, l'année de ton séjour et ton numéro WhatsApp restent visibles par les étudiants qui partent à la même destination, jusqu'à ce que tu décoches la case ou supprimes ton compte." },

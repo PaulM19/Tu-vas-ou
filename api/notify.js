@@ -35,7 +35,7 @@ async function sendEmail(to, subject, html) {
     method: "POST",
     headers: { "api-key": BREVO_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({
-      sender: { name: "Tu pars où en échange ?", email: "monzatpaul@gmail.com" },
+      sender: { name: "Tu pars où ?", email: "monzatpaul@gmail.com" },
       to: [{ email: to }],
       subject,
       htmlContent: html,
@@ -62,7 +62,11 @@ export default async function handler(req, res) {
   const dest = newStudent.destination.school;
   const city = newStudent.destination.city;
   const country = newStudent.destination.country;
-  const semLabel = { fall: "Fall", spring: "Spring", double: "Double diplôme" }[newStudent.semester] || newStudent.semester;
+  // Stage : on affiche « Stage » et les mois, pas « Fall / Spring »
+  const period = s => s.tripType === "internship"
+    ? `Stage · ${{ fall: "Sept – Déc", spring: "Janv – Juin", double: "Année complète" }[s.semester] || s.semester}`
+    : { fall: "Fall", spring: "Spring", double: s.tripType === "freemover" ? "Année complète" : "Double diplôme" }[s.semester] || s.semester;
+  const semLabel = period(newStudent);
 
   const baseStyle = `font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:2rem 1rem;color:#111110`;
   const mutedStyle = `color:#6f6f6b;font-size:14px;line-height:1.6`;
@@ -78,7 +82,7 @@ export default async function handler(req, res) {
     const matchList = realMatches.map(m => `
       <div style="${cardStyle}">
         <p style="margin:0 0 2px;font-weight:600;font-size:15px">${m.firstName} ${m.lastName}</p>
-        <p style="margin:0;${mutedStyle}">${{ fall: "Fall", spring: "Spring", double: "Double diplôme" }[m.semester] || m.semester}</p>
+        <p style="margin:0;${mutedStyle}">${period(m)}</p>
         ${waBtn(m.whatsapp)}
       </div>`).join("");
 
@@ -86,7 +90,7 @@ export default async function handler(req, res) {
       newStudent.email,
       `${realMatches.length} étudiant${realMatches.length > 1 ? "s" : ""} part${realMatches.length > 1 ? "ent" : ""} avec toi à ${city}`,
       `<div style="${baseStyle}">
-        <p style="font-size:13px;font-weight:600;color:#6f6f6b;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px">Tu pars où en échange ?</p>
+        <p style="font-size:13px;font-weight:600;color:#6f6f6b;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px">Tu pars où ?</p>
         <h1 style="font-size:22px;font-weight:700;margin:0 0 8px;letter-spacing:-0.3px">Bienvenue !</h1>
         <p style="margin:0 0 1.5rem;${mutedStyle}">Tu t'es inscrit pour <strong style="color:#111110">${dest}</strong> · ${city}, ${country} · ${semLabel}</p>
         <p style="font-weight:600;margin:0 0 12px;font-size:15px">${realMatches.length} étudiant${realMatches.length > 1 ? "s" : ""} part${realMatches.length > 1 ? "ent" : ""} au même endroit :</p>
@@ -99,7 +103,7 @@ export default async function handler(req, res) {
       newStudent.email,
       `Inscription confirmée — ${dest}`,
       `<div style="${baseStyle}">
-        <p style="font-size:13px;font-weight:600;color:#6f6f6b;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px">Tu pars où en échange ?</p>
+        <p style="font-size:13px;font-weight:600;color:#6f6f6b;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px">Tu pars où ?</p>
         <h1 style="font-size:22px;font-weight:700;margin:0 0 8px;letter-spacing:-0.3px">Inscription confirmée !</h1>
         <p style="margin:0 0 1.5rem;${mutedStyle}">Tu t'es inscrit pour <strong style="color:#111110">${dest}</strong> · ${city}, ${country} · ${semLabel}</p>
         <p style="${mutedStyle}">Tu es le premier pour cette destination. On t'enverra un email dès que quelqu'un d'autre s'inscrit.</p>
@@ -114,7 +118,7 @@ export default async function handler(req, res) {
       match.email,
       `Nouveau : ${newStudent.firstName} part aussi à ${city}`,
       `<div style="${baseStyle}">
-        <p style="font-size:13px;font-weight:600;color:#6f6f6b;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px">Tu pars où en échange ?</p>
+        <p style="font-size:13px;font-weight:600;color:#6f6f6b;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px">Tu pars où ?</p>
         <h1 style="font-size:22px;font-weight:700;margin:0 0 8px;letter-spacing:-0.3px">Nouveau match !</h1>
         <p style="margin:0 0 1.5rem;${mutedStyle}"><strong style="color:#111110">${newStudent.firstName} ${newStudent.lastName}</strong> vient de s'inscrire pour <strong style="color:#111110">${dest}</strong> · ${city}.</p>
         <div style="${cardStyle}">
