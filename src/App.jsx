@@ -303,7 +303,7 @@ function Footer({ go }) {
     return (
           <footer style={{ marginTop: "auto", borderTop: `1px solid ${T.border}` }}>
             <div style={{ maxWidth: 1120, margin: "0 auto", padding: "22px clamp(16px, 4vw, 24px) 28px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, }}>
-              <p style={{ fontSize: 14, color: T.muted }}>{tr("Un site fait par Paul, étudiant en BBA à emlyon. Projet étudiant, non affilié à l'école.", "A site made by Paul, BBA student at emlyon. Student project, not affiliated with the school.")}</p>
+              <p style={{ fontSize: 14, color: T.muted }}>{tr("Projet non affilié à emlyon", "Project not affiliated with emlyon")}</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
                 <button style={link} onClick={() => go("map")}>{tr("Carte", "Map")}</button>
                 <button style={link} onClick={() => go("matches")}>{tr("Mon espace", "My space")}</button>
