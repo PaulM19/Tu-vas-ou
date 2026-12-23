@@ -457,7 +457,7 @@ function DestSearch({ value, onChange, onSelect, cityMode = false, cities = null
     }
     return (
           <div ref={ref} style={{ position: "relative" }}>
-                  <input type="text" placeholder={cityMode ? bare ? tr("Ville de ton stage", "Your internship city") : tr("Londres, Dubaï, Shanghai…", "London, Dubai, Shanghai…") : bare ? tr("Ville ou université", "City or university") : tr("Milan, Corée du Sud, Bocconi…", "Milan, South Korea, Bocconi…")} value={value}
+                  <input type="text" placeholder={cityMode ? bare ? tr("Ta ville", "Your city") : tr("Londres, Dubaï, Shanghai…", "London, Dubai, Shanghai…") : bare ? tr("Ville ou université", "City or university") : tr("Milan, Corée du Sud, Bocconi…", "Milan, South Korea, Bocconi…")} value={value}
                             onChange={e => { typed.current = true; onChange(e.target.value); }} onKeyDown={handleKey}
                             onFocus={() => results.length > 0 && value.length >= 2 && setOpen(true)}
                             autoComplete="off" aria-label={tr("Destination", "Destination")} style={bare ? { ...inputStyle, height: 60, border: "none", background: "transparent", fontSize: 17 } : inputStyle} />
@@ -941,8 +941,8 @@ export default function App() {
   }
   // Inscription avec la destination déjà choisie sur l'accueil
   function startRegister(d) {
-        if (homeTrip === "internship") {
-              setForm(f => ({ ...f, ...pickerState(null), tripType: "internship", city: d ? cityName(d.city) : "", country: d?.country ? countryName(d.country) : "", semester: "spring" }));
+        if (homeTrip !== "exchange") {
+              setForm(f => ({ ...f, ...pickerState(null), tripType: homeTrip, city: d ? cityName(d.city) : "", country: d?.country ? countryName(d.country) : "", ...(homeTrip === "internship" && { semester: "spring" }) }));
               setDestPreview({ count: 0, initials: [] });
               if (d?.country) getCityPreview(d.city, d.country).then(setDestPreview).catch(() => {});
               return go("register");
@@ -956,7 +956,7 @@ export default function App() {
   // ── HOME ──
   // Page d'accueil ; « welcome » = clic sur le logo, même connecté
   if (screen === "home" || screen === "welcome") {
-        const pick = homePick, intern = homeTrip === "internship";
+        const pick = homePick, intern = homeTrip !== "exchange";   // stage ou freemover : recherche par ville
         const typed = homeQuery.trim();
         const manual = !intern && !pick && typed.length >= 3 && getResults(typed).length === 0;
         // « Rechercher » : la ville si on a tapé son nom, sinon le premier résultat
@@ -978,9 +978,15 @@ export default function App() {
                 </p>
                 <div className="tpo-seg" role="group" aria-label={tr("Type de départ", "Type of trip")}>
                   {[["exchange", tr("En échange", "On exchange")], ["internship", tr("En stage", "Internship")]].map(([v, l]) => (
-                    <button key={v} type="button" aria-pressed={homeTrip === v} onClick={() => { if (homeTrip !== v) { setHomeTrip(v); setHomeQuery(""); setHomePick(null); } }}>{l}</button>
+                    <button key={v} type="button" aria-pressed={v === "internship" ? homeTrip === v : homeTrip !== "internship"} onClick={() => { if (homeTrip !== v) { setHomeTrip(v); setHomeQuery(""); setHomePick(null); } }}>{l}</button>
                   ))}
                 </div>
+                {homeTrip !== "internship" && (
+                  <label className="tpo-free">
+                    <input type="checkbox" checked={homeTrip === "freemover"} onChange={e => { setHomeTrip(e.target.checked ? "freemover" : "exchange"); setHomeQuery(""); setHomePick(null); }} />
+                    {tr("Freemover\u00a0? Université hors accords", "Freemover? Non-partner university")}
+                  </label>
+                )}
                 <form className="tpo-search" onSubmit={e => { e.preventDefault(); search(); }}>
                   <div className="tpo-search-q">
                     <DestSearch key={homeTrip} bare value={homeQuery} cityMode={intern} cities={mapCities} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />

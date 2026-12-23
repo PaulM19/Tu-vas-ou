@@ -43,9 +43,11 @@ button:disabled{cursor:not-allowed}
 
 /* Accueil : titre et recherche au centre, puis les villes en photo */
 .tpo-top{text-align:center}
-.tpo-seg{display:inline-flex;gap:4px;padding:4px;margin-bottom:14px;border-radius:99px;background:#f1f1f3}
+.tpo-seg{display:inline-flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:99px;background:#f1f1f3}
 .tpo-seg button{border:0;border-radius:99px;padding:10px 20px;background:transparent;color:#5e5e66;font-size:15px;font-weight:600;cursor:pointer}
 .tpo-seg button[aria-pressed=true]{background:#fff;color:#111113;box-shadow:0 1px 4px rgba(17,17,19,.14)}
+.tpo-free{display:flex;width:fit-content;align-items:center;gap:8px;margin:0 auto 16px;font-size:15px;color:#5e5e66;cursor:pointer}
+.tpo-free input{width:17px;height:17px;accent-color:#111113;cursor:pointer}
 .tpo-search{display:flex;align-items:center;max-width:640px;margin:0 auto;padding:6px;border:1px solid #e9e9ec;border-radius:99px;background:#fff;box-shadow:0 8px 30px rgba(17,17,19,.1);text-align:left}
 .tpo-search:focus-within{border-color:#111113}
 .tpo-search-q{flex:1;min-width:0;padding-left:10px}
