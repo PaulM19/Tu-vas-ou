@@ -84,6 +84,74 @@ const read = (key, fallback) => { try { const v = localStorage.getItem(key); ret
 const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
 
 // Bannière « Ta destination » avec la photo de la ville (Mon espace et accueil connecté)
+// Groupe WhatsApp de la ville : WhatsApp ne laisse pas un site créer un groupe, donc le premier étudiant
+// le crée dans l'application et colle le lien d'invitation ; les autres le rejoignent en un clic.
+function CityGroup({ T, token, dest, year }) {
+    const [state, setState] = useState(null); // null = chargement ; { link, mine, unavailable }
+    const [open, setOpen] = useState(false);
+    const [link, setLink] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState("");
+    const [copied, setCopied] = useState(false);
+    useEffect(() => {
+          setState(null); setOpen(false); setErr("");
+          connectAction(token, { action: "group", city: dest.city, country: dest.country }).then(setState).catch(() => setState({ link: null, mine: false }));
+    }, [token, dest.city, dest.country]);
+    const city = cityName(dest.city);
+    const groupName = `emlyon · ${city} ${yearLabel(year)}`;
+    const save = async () => {
+          setBusy(true); setErr("");
+          try { const d = await connectAction(token, { action: "set-group", city: dest.city, country: dest.country, link }); setState(d); setOpen(false); setLink(""); }
+          catch (e) { setErr(e.message || tr("Impossible d'enregistrer le lien. Réessaie.", "Couldn't save the link. Try again.")); }
+          setBusy(false);
+    };
+    const copyName = () => { navigator.clipboard?.writeText(groupName).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => {}); };
+    const pill = dark => ({ display: "inline-flex", alignItems: "center", gap: 8, padding: "11px 20px", borderRadius: 99, border: "none", fontSize: 15, fontWeight: 600, cursor: "pointer", textDecoration: "none", background: dark ? T.accent : T.bgHover, color: dark ? T.accentFg : T.text });
+    if (!state || state.unavailable) return null;
+    return (
+          <div className="tpo-group">
+            <div className="tpo-group-row">
+              <span className="tpo-group-icon" aria-hidden="true"><WhatsAppIcon size={24} /></span>
+              <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                <p style={{ margin: 0, fontSize: 17, fontWeight: 700, color: T.text }}>{tr(`Le groupe WhatsApp de ${dest.city}`, `The ${city} WhatsApp group`)}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 15, color: T.muted }}>
+                  {state.link
+                    ? tr(`Tous les étudiants emlyon à ${dest.city} en ${yearLabel(year)}.`, `All emlyon students in ${city} in ${yearLabel(year)}.`)
+                    : tr("Il n'existe pas encore. Crée-le : tous ceux qui partent ici pourront le rejoindre.", "It doesn't exist yet. Create it: everyone going here will be able to join.")}
+                </p>
+              </div>
+              {state.link
+                ? <a href={state.link} target="_blank" rel="noopener noreferrer" style={{ ...waButton, padding: "11px 20px", borderRadius: 99, fontSize: 15 }}><WhatsAppIcon size={17} />{tr("Rejoindre le groupe", "Join the group")}</a>
+                : !open && <button onClick={() => setOpen(true)} style={pill(true)}>{tr("Créer le groupe", "Create the group")}</button>}
+            </div>
+            {state.link && state.mine && !open && (
+              <button onClick={() => { setOpen(true); setLink(state.link); }} style={{ background: "none", border: "none", padding: 0, marginTop: 10, fontSize: 14, color: T.muted, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>
+                {tr("Tu as créé ce groupe · changer le lien", "You created this group · change the link")}
+              </button>
+            )}
+            {open && (
+              <div style={{ marginTop: 18 }}>
+                {!state.link && (
+                  <ol className="tpo-steps">
+                    <li>{tr("Dans WhatsApp, crée un groupe appelé", "In WhatsApp, create a group called")} <strong>{groupName}</strong> <button onClick={copyName} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.muted, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>{copied ? tr("copié", "copied") : tr("copier le nom", "copy the name")}</button></li>
+                    <li>{tr("Dans les infos du groupe, touche « Inviter via un lien », puis « Copier le lien ».", "In the group info, tap \u201cInvite via link\u201d, then \u201cCopy link\u201d.")}</li>
+                    <li>{tr("Colle le lien ici : les autres étudiants pourront rejoindre le groupe.", "Paste the link here: other students will be able to join.")}</li>
+                  </ol>
+                )}
+                <form onSubmit={e => { e.preventDefault(); save(); }} style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <input value={link} onChange={e => setLink(e.target.value)} placeholder="https://chat.whatsapp.com/…" inputMode="url" autoComplete="off"
+                         aria-label={tr("Lien d'invitation du groupe", "Group invite link")}
+                         style={{ flex: "1 1 260px", height: 48, padding: "0 18px", borderRadius: 99, border: `1px solid ${T.borderStrong}`, fontSize: 15, background: T.bgCard, color: T.text }} />
+                  <button type="submit" disabled={busy || !link.trim()} style={{ ...pill(true), opacity: busy || !link.trim() ? 0.5 : 1 }}>{busy ? tr("Enregistrement…", "Saving…") : tr("Enregistrer", "Save")}</button>
+                  <button type="button" onClick={() => { setOpen(false); setErr(""); }} style={{ ...pill(false), background: "transparent", color: T.muted }}>{tr("Annuler", "Cancel")}</button>
+                </form>
+                {err && <p style={{ margin: "10px 0 0", fontSize: 14, color: T.red }}>{err}</p>}
+              </div>
+            )}
+          </div>
+    );
+}
+
 export function DestinationBanner({ T, me, trip: tripData = null, stats = null, compact = false, badge = null }) {
     const t = tripData || me;
     const dest = t.destination;
@@ -335,6 +403,9 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                   )}
                 </div>
               </div>
+
+              {/* ── Groupe WhatsApp de la ville ── */}
+              {!iAmAlumni && <CityGroup T={T} token={token} dest={dest} year={cur.academicYear} />}
 
               {/* ── Matchs : en tuiles, comme les villes de l'accueil ── */}
               <section id="sec-matchs" style={section}>

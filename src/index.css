@@ -98,3 +98,9 @@ button:disabled{cursor:not-allowed}
   .tpo-people{gap:12px}
   .tpo-person{padding:20px 10px 16px;border-radius:18px}
 }
+
+/* Groupe WhatsApp de la ville */
+.tpo-group{margin-top:clamp(32px,5vw,44px);padding:20px 22px;border-radius:22px;background:#eefaf2}
+.tpo-group-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px}
+.tpo-group-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#25d366;color:#fff;flex-shrink:0}
+.tpo-steps{margin:0 0 16px;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5;color:#111113}
