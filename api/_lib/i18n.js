@@ -44,11 +44,6 @@ const EN = {
   "Lien LinkedIn invalide.": "Invalid LinkedIn link.",
   "Trop de demandes en attente.": "Too many pending requests.",
   "Impossible d'envoyer la demande. Réessaie.": "Couldn't send the request. Try again.",
-  "Colle le lien d'invitation du groupe (il commence par https://chat.whatsapp.com/).": "Paste the group's invite link (it starts with https://chat.whatsapp.com/).",
-  "Les groupes WhatsApp ne sont pas encore ouverts. Réessaie bientôt.": "WhatsApp groups aren't open yet. Try again soon.",
-  "Un groupe existe déjà pour cette ville. Recharge la page pour le rejoindre.": "A group already exists for this city. Reload the page to join it.",
-  "Impossible d'enregistrer le lien. Réessaie.": "Couldn't save the link. Try again.",
-  "Pas disponible avec le compte démo.": "Not available with the demo account.",
 };
 
 export const wantsEnglish = req => String(req.headers?.["x-lang"] || "").toLowerCase() === "en";

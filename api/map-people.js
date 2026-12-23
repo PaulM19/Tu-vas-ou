@@ -4,6 +4,7 @@ import { isYearOver, currentAcademicYear } from "./_lib/alumni.js";
 import { sbFetch, isMatch } from "./_lib/students.js";
 import { connectionsOf, statusWith, requestConnection, answerConnection, incomingRequests } from "./_lib/connections.js";
 import { localize } from "./_lib/i18n.js";
+import { groupLink } from "./_lib/groups.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -17,8 +18,7 @@ const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 //   { action: "requests" }                     demandes reçues en attente
 //   { action: "community" }                    fil « En direct de la promo » + « Ça m'intéresse »
 //   { action: "interest", id, on }             « Ça m'intéresse » sur une nouveauté à venir
-//   { action: "group", city, country }         lien du groupe WhatsApp de sa ville (cette année)
-//   { action: "set-group", city, country, link } enregistrer le lien du groupe qu'on vient de créer
+//   { action: "group", city, country }         lien du groupe WhatsApp de sa ville
 export default async function handler(req, res) {
   localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
@@ -30,8 +30,7 @@ export default async function handler(req, res) {
   if (isDemo(cleanEmail)) {
     if (req.body?.action === "community") return res.status(200).json(await demoCommunity());
     if (req.body?.action === "interest") return res.status(200).json({ ok: true });
-    if (req.body?.action === "group") return res.status(200).json({ link: null, mine: false });
-    if (req.body?.action === "set-group") return res.status(400).json({ error: "Pas disponible avec le compte démo." });
+    if (req.body?.action === "group") return res.status(200).json({ link: null });
     const people = [];
     const me = await fetch(`${SUPABASE_URL}/rest/v1/students?select=*&email=eq.${encodeURIComponent(DEMO_EMAIL)}&limit=1`, {
       headers: { apikey: process.env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}` },
@@ -64,7 +63,6 @@ export default async function handler(req, res) {
     else if (action === "community") out = await community(cleanEmail);
     else if (action === "interest") out = await setInterest(cleanEmail, req.body.id, req.body.on === true);
     else if (action === "group") out = await cityGroup(viewer, req.body.city, req.body.country);
-    else if (action === "set-group") out = await setCityGroup(viewer, req.body.city, req.body.country, req.body.link);
     else out = { error: "Choix invalide." };
     res.setHeader("Cache-Control", "private, no-store");
     return res.status(out.error ? 400 : 200).json(out);
@@ -176,43 +174,13 @@ async function demoCommunity() {
   };
 }
 
-// ── Groupe WhatsApp de la ville ──
-// WhatsApp ne permet pas à un site de créer un groupe : le premier étudiant le crée dans l'application
-// et colle ici le lien d'invitation ; les suivants le rejoignent en un clic. Un groupe par ville et par année.
-const GROUP_LINK = /^https:\/\/chat\.whatsapp\.com\/(invite\/)?[A-Za-z0-9]{10,40}\/?$/;
-
-// L'étudiant ne voit que le groupe d'une ville où il part (départ principal ou second départ)
-async function myCity(viewer, city, country) {
-  if (!city || !country) return false;
-  if (viewer.city === city && viewer.country === country) return true;
+// ── Groupe WhatsApp de la ville (liste dans _lib/groups.js) ──
+// L'étudiant ne reçoit que le lien d'une ville où il part (départ principal ou second départ)
+async function cityGroup(viewer, city, country) {
+  const link = groupLink(city, country);
+  if (!link) return { link: null };
+  if (viewer.city === city && viewer.country === country) return { link };
   const r = await sbFetch(`extra_trips?select=city,country&email=eq.${encodeURIComponent(viewer.email)}&limit=1`);
   const t = r.ok && Array.isArray(r.data) ? r.data[0] : null;
-  return !!t && t.city === city && t.country === country;
-}
-const groupKey = (viewer, city, country) => `city=eq.${encodeURIComponent(city)}&country=eq.${encodeURIComponent(country)}&academic_year=eq.${Number(viewer.academic_year) || currentAcademicYear()}`;
-
-async function cityGroup(viewer, city, country) {
-  if (!(await myCity(viewer, city, country))) return { error: "Choix invalide." };
-  const r = await sbFetch(`city_groups?select=link,created_by&${groupKey(viewer, city, country)}&limit=1`);
-  if (!r.ok) return { link: null, mine: false, unavailable: true };
-  const g = Array.isArray(r.data) ? r.data[0] : null;
-  return { link: g?.link || null, mine: !!g && g.created_by === viewer.email };
-}
-
-async function setCityGroup(viewer, city, country, link) {
-  const clean = String(link || "").trim().split(/\s+/).find(w => w.startsWith("https://chat.whatsapp.com/")) || "";
-  if (!GROUP_LINK.test(clean)) return { error: "Colle le lien d'invitation du groupe (il commence par https://chat.whatsapp.com/)." };
-  if (!(await myCity(viewer, city, country))) return { error: "Choix invalide." };
-  const key = groupKey(viewer, city, country);
-  const cur = await sbFetch(`city_groups?select=created_by&${key}&limit=1`);
-  if (!cur.ok) return { error: "Les groupes WhatsApp ne sont pas encore ouverts. Réessaie bientôt." };
-  const g = Array.isArray(cur.data) ? cur.data[0] : null;
-  // Un seul groupe par ville : seul celui qui l'a créé peut changer le lien
-  if (g && g.created_by !== viewer.email) return { error: "Un groupe existe déjà pour cette ville. Recharge la page pour le rejoindre." };
-  const row = { city, country, academic_year: Number(viewer.academic_year) || currentAcademicYear(), link: clean, created_by: viewer.email };
-  const w = g
-    ? await sbFetch(`city_groups?${key}`, { method: "PATCH", prefer: "return=minimal", body: JSON.stringify({ link: clean }) })
-    : await sbFetch("city_groups", { method: "POST", prefer: "return=minimal", body: JSON.stringify(row) });
-  if (!w.ok) return { error: w.status === 409 ? "Un groupe existe déjà pour cette ville. Recharge la page pour le rejoindre." : "Impossible d'enregistrer le lien. Réessaie." };
-  return { link: clean, mine: true };
+  return { link: t && t.city === city && t.country === country ? link : null };
 }
