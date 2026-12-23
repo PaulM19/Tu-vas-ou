@@ -4,7 +4,7 @@ import { isYearOver, currentAcademicYear } from "./_lib/alumni.js";
 import { sbFetch, isMatch } from "./_lib/students.js";
 import { connectionsOf, statusWith, requestConnection, answerConnection, incomingRequests } from "./_lib/connections.js";
 import { localize } from "./_lib/i18n.js";
-import { groupLink } from "./_lib/groups.js";
+import { groupFor } from "./_lib/groups.js";
 
 const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 
@@ -18,7 +18,7 @@ const SUPABASE_URL = "https://fckolgfthpkjmtviysba.supabase.co";
 //   { action: "requests" }                     demandes reçues en attente
 //   { action: "community" }                    fil « En direct de la promo » + « Ça m'intéresse »
 //   { action: "interest", id, on }             « Ça m'intéresse » sur une nouveauté à venir
-//   { action: "group", city, country }         lien du groupe WhatsApp de sa ville
+//   { action: "group", city, country }         groupe WhatsApp de sa ville, ou de son continent
 export default async function handler(req, res) {
   localize(req, res);
   if (req.method !== "POST") return res.status(405).end();
@@ -174,13 +174,15 @@ async function demoCommunity() {
   };
 }
 
-// ── Groupe WhatsApp de la ville (liste dans _lib/groups.js) ──
-// L'étudiant ne reçoit que le lien d'une ville où il part (départ principal ou second départ)
+// ── Groupe WhatsApp (liste dans _lib/groups.js) : celui de la ville, sinon celui du continent ──
+// L'étudiant ne reçoit que le groupe d'un de ses départs (principal ou second)
 async function cityGroup(viewer, city, country) {
-  const link = groupLink(city, country);
-  if (!link) return { link: null };
-  if (viewer.city === city && viewer.country === country) return { link };
-  const r = await sbFetch(`extra_trips?select=city,country&email=eq.${encodeURIComponent(viewer.email)}&limit=1`);
-  const t = r.ok && Array.isArray(r.data) ? r.data[0] : null;
-  return { link: t && t.city === city && t.country === country ? link : null };
+  let trip = viewer.city === city && viewer.country === country ? viewer : null;
+  if (!trip) {
+    const r = await sbFetch(`extra_trips?select=city,country,lat,lng&email=eq.${encodeURIComponent(viewer.email)}&limit=1`);
+    const t = r.ok && Array.isArray(r.data) ? r.data[0] : null;
+    if (t && t.city === city && t.country === country) trip = t;
+  }
+  const g = trip ? groupFor(trip) : null;
+  return g ? { link: g.link, name: g.name, city: g.name === trip.city } : { link: null };
 }

@@ -84,24 +84,29 @@ const read = (key, fallback) => { try { const v = localStorage.getItem(key); ret
 const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
 
 // Bannière « Ta destination » avec la photo de la ville (Mon espace et accueil connecté)
-// Groupe WhatsApp de la ville : lien donné par le serveur (liste api/_lib/groups.js). Rien si la ville n'a pas de groupe.
+// Groupe WhatsApp : celui de la ville s'il existe, sinon celui du continent (liste api/_lib/groups.js)
+const ZONE_EN = { "Europe": "Europe", "Asie": "Asia", "Amérique du Nord": "North America", "Amérique du Sud": "South America", "Afrique": "Africa", "Océanie": "Oceania" };
 function CityGroup({ T, token, dest }) {
-    const [link, setLink] = useState(null);
+    const [g, setG] = useState(null);
     useEffect(() => {
-          setLink(null);
-          connectAction(token, { action: "group", city: dest.city, country: dest.country }).then(d => setLink(d.link || null)).catch(() => {});
+          setG(null);
+          connectAction(token, { action: "group", city: dest.city, country: dest.country }).then(d => setG(d.link ? d : null)).catch(() => {});
     }, [token, dest.city, dest.country]);
-    if (!link) return null;
+    if (!g) return null;
+    const fr = g.city ? `de ${g.name}` : g.name;   // « Le groupe WhatsApp de Shanghai » / « Le groupe WhatsApp Asie »
+    const en = g.city ? cityName(g.name) : ZONE_EN[g.name] || g.name;
     return (
           <div className="tpo-group">
             <div className="tpo-group-row">
               <span className="tpo-group-icon" aria-hidden="true"><WhatsAppIcon size={24} /></span>
               <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-                <p style={{ margin: 0, fontSize: 17, fontWeight: 700, color: T.text }}>{tr(`Le groupe WhatsApp de ${dest.city}`, `The ${cityName(dest.city)} WhatsApp group`)}</p>
-                <p style={{ margin: "2px 0 0", fontSize: 15, color: T.muted }}>{tr(`Tous les étudiants emlyon qui partent à ${dest.city}.`, `All emlyon students going to ${cityName(dest.city)}.`)}</p>
+                <p style={{ margin: 0, fontSize: 17, fontWeight: 700, color: T.text }}>{tr(`Le groupe WhatsApp ${fr}`, `The ${en} WhatsApp group`)}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 15, color: T.muted }}>
+                  {g.city ? tr(`Tous les étudiants emlyon qui partent à ${g.name}.`, `All emlyon students going to ${en}.`) : tr(`Tous les étudiants emlyon qui partent en ${g.name}.`, `All emlyon students going to ${en}.`)}
+                </p>
               </div>
-              <a href={link} target="_blank" rel="noopener noreferrer" style={{ ...waButton, padding: "11px 20px", borderRadius: 99, fontSize: 15 }}>
-                <WhatsAppIcon size={17} />{tr(`Rejoindre le groupe de ${dest.city}`, `Join the ${cityName(dest.city)} group`)}
+              <a href={g.link} target="_blank" rel="noopener noreferrer" style={{ ...waButton, padding: "11px 20px", borderRadius: 99, fontSize: 15 }}>
+                <WhatsAppIcon size={17} />{tr("Rejoindre le groupe", "Join the group")}
               </a>
             </div>
           </div>
