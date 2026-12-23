@@ -598,7 +598,7 @@ const lookingOptions = () => [["coloc", tr("Une coloc", "A flatshare")], ["amis"
 const LOOKING_LABELS = { get coloc() { return tr("Coloc", "Flatshare"); }, get amis() { return tr("Amis", "Friends"); }, get conseils() { return tr("Conseils", "Advice"); }, get activites() { return tr("Activités", "Activities"); } };
 
 // Un match : une ligne simple (initiales, nom, infos, bouton de contact)
-function StudentCard({ student, isNew = false }) {
+function StudentCard({ student, isNew = false, tile = false }) {
     const initials = (student.firstName[0] + student.lastName[0]).toUpperCase();
     const t = student.tripType || "exchange";
     // Pour un stage ou un freemover, on précise le type et l'organisation (les matchs peuvent venir d'une autre école de la ville)
@@ -609,6 +609,28 @@ function StudentCard({ student, isNew = false }) {
               ? tr(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?. Je pars à ${student.destination.city} et j'aurais quelques questions, tu aurais 5 minutes ?`, `Hi ${student.firstName}! I found you on Tu pars où ?. I'm going to ${cityEn(student.destination.city)} and have a few questions, do you have 5 minutes?`)
               : tr(`Salut ${student.firstName} ! Je t'ai trouvé sur Tu pars où ?, je pars aussi à ${student.destination.city}.`, `Hi ${student.firstName}! I found you on Tu pars où ?, I'm also going to ${cityEn(student.destination.city)}.`))}`, label: "WhatsApp", ext: true }
           : student.email ? { href: `mailto:${student.email}?subject=${encodeURIComponent("Tu pars où ? — " + student.destination.school)}`, label: "Email" } : null;
+    // Tuile (Mon espace) : photo, nom, école, et le bouton pour écrire
+    if (tile) return (
+          <div className="tpo-person">
+            <Avatar name={`${student.firstName} ${student.lastName}`} photo={student.photo} size={64} />
+            <p style={{ margin: "12px 0 0", fontWeight: 600, fontSize: 16, color: T.text }}>
+              {student.firstName} {student.lastName}
+              {isNew && <span style={{ marginLeft: 6, fontSize: 12, fontWeight: 600, color: T.green }}>{tr("Nouveau", "New")}</span>}
+            </p>
+            <p style={{ margin: "2px 0 14px", fontSize: 14, color: T.muted, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+              {student.alumni ? `${tr("Ancien", "Alumni")} ${yearLabel(student.academicYear)} · ` : ""}{where}
+            </p>
+            <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: "auto" }}>
+              {contact && (
+                <a href={contact.href} {...(contact.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                   style={contact.ext ? { ...waButton, padding: "9px 16px", borderRadius: 99, fontSize: 14 } : { padding: "9px 16px", borderRadius: 99, fontSize: 14, fontWeight: 600, color: T.text, textDecoration: "none", background: T.bgHover }}>
+                  {contact.ext && <WhatsAppIcon size={16} />}{contact.label}
+                </a>
+              )}
+              <LinkedinButton url={student.linkedin} />
+            </div>
+          </div>
+    );
     return (
           <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 0", borderBottom: `1px solid ${T.border}` }}>
             <Avatar name={`${student.firstName} ${student.lastName}`} photo={student.photo} />
