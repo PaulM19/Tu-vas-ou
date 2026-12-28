@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { MAP_W, MAP_H, LAND_PATH, CITY_POS } from "./mapData";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { MAP_W, MAP_H, CITY_POS } from "./mapData";
 import { ShareBar, SITE_URL, mapMessage, waButton, WhatsAppIcon } from "./share";
 import { Avatar, LinkedinButton } from "./Avatar";
 import { tr, cityName, countryName, periodLabel } from "./i18n";
@@ -27,6 +28,30 @@ function continentOf(lat, lng) {
   if (lng < 52 && lat < 35) return lng > 34 && lat > 12 ? "Asie" : "Afrique";
   return "Asie";
 }
+// Inverse de project() : position sur la carte -> latitude / longitude (pour le globe)
+function unproject(x, y) {
+  const X = (x - 500) / 185, Y = (255.07 - y) / 185;
+  let p = Y;
+  for (let i = 0; i < 25; i++) {
+    const p2 = p * p, p4 = p2 * p2;
+    const f = p * (1.007226 + p2 * (0.015085 + p4 * (-0.044475 + 0.028874 * p2 - 0.005916 * p4))) - Y;
+    const d = 1.007226 + p2 * (0.045255 + p4 * (-0.311325 + 0.259866 * p2 - 0.065076 * p4));
+    p -= f / d;
+    if (Math.abs(f) < 1e-9) break;
+  }
+  const p2 = p * p, p4 = p2 * p2;
+  const l = X / (0.8707 - 0.131979 * p2 + p4 * (-0.013791 + p4 * (0.003971 * p2 - 0.001529 * p4)));
+  return [(l * 180) / Math.PI, (p * 180) / Math.PI];
+}
+function cityLngLat(c) {
+  if (c.lat != null && c.lng != null) return [c.lng, c.lat];
+  const pos = CITY_POS[c.city];
+  return pos ? unproject(pos[0], pos[1]) : null;
+}
+
+// Le globe n'est chargé qu'à l'ouverture du plein écran
+const Globe = lazy(() => import("./Globe"));
+
 // Position d'une ville : liste des partenaires, sinon coordonnées enregistrées
 export function cityPos(c) {
   if (CITY_POS[c.city]) return CITY_POS[c.city];
@@ -34,9 +59,11 @@ export function cityPos(c) {
   return null;
 }
 
-const RED = "#ff5a1f"; // points : lumière « glace »
-const MINE = "#111113"; // « aube » : couleur de "ta destination"
-const OCEAN = "#f6f6f8"; // fond autour de l'image satellite
+const RED = "#0071e3"; // bleu des actions (style Apple)
+const MINE = "#1d1d1f"; // bleu marine emlyon : couleur de "ta destination"
+const OCEAN = "#0a0a0a"; // fond autour de l'image satellite
+// Image satellite NASA (domaine public) reprojetée dans la même projection que la carte (repère 1000 x 438)
+const EARTH_FLAT = "/earth-flat.jpg";
 
 // Cadrages de la carte : x, y, largeur, hauteur (dans le repère de mapData)
 const VIEWS = {
@@ -173,7 +200,16 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
     startGesture();
   };
   const [sem, setSem] = useState("all");
+  const [full, setFull] = useState(false);
   // Plein écran : Échap pour fermer, page bloquée derrière
+  useEffect(() => {
+    if (!full) return;
+    const onKey = e => { if (e.key === "Escape") setFull(false); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [full]);
   // Noms par ville : seulement pour les étudiants connectés
   const [people, setPeople] = useState(null);
   const [reload, setReload] = useState(0);
@@ -230,11 +266,11 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   const shown = cities.reduce((s, c) => s + c.n, 0);
   const mine = cities.find(isMine);
 
-  const card = { background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, boxShadow: T.shadow };
+  const card = { background: T.bgCard, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, boxShadow: T.shadow };
   const pill = active => ({
-    padding: "9px 16px", fontSize: 14, borderRadius: 99, cursor: "pointer",
-    border: `1px solid ${active ? T.navy || T.text : T.border}`,
-    background: active ? T.navy || T.text : T.bgCard, color: active ? T.accentFg : T.text,
+    padding: "6px 12px", fontSize: 13, borderRadius: 999, cursor: "pointer",
+    border: "none",
+    background: active ? T.text : T.bgSoft || "#f5f5f7", color: active ? "#fff" : T.text,
     fontWeight: active ? 600 : 400,
   });
 
@@ -271,6 +307,8 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   };
 
   // Villes du globe (avec latitude / longitude)
+  const globeCities = useMemo(() => cities.map(c => { const ll = cityLngLat(c); return ll ? { ...c, lng: ll[0], lat: ll[1] } : null; }).filter(Boolean), [cities]);
+  const globeSelected = selected ? globeCities.find(c => c.city === selected.city && c.country === selected.country) || null : null;
 
   return (
     <div>
@@ -279,13 +317,13 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
           ← {backLabel.replace(/^←\s*/, "")}
         </button>
 
-        <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</h1>
+        <h1 style={{ fontFamily: T.serif || "inherit", fontSize: "clamp(32px, 4.6vw, 44px)", fontWeight: 700, color: T.text, margin: "0 0 10px", letterSpacing: "-0.035em", lineHeight: 1.06 }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</h1>
         <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px", lineHeight: 1.6 }}>
-          {token ? tr("Clique sur une ville pour voir qui y part.", "Click a city to see who's going there.") : tr("Chaque point est une ville où part au moins un étudiant, en échange ou en stage. Plus il est gros, plus il y a d'étudiants.", "Each dot is a destination city. The bigger it is, the more students there are.")}
+          {token ? tr("Clique sur une ville pour voir qui y part.", "Click a city to see who's going there.") : tr("Chaque point bleu est une ville où part au moins un étudiant, en échange ou en stage. Plus il est gros, plus il y a d'étudiants.", "Each blue dot is a destination city. The bigger it is, the more students there are.")}
         </p>
 
         {token && me && onMapSettings && (
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 18px", margin: "0 0 20px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 18px", margin: "0 0 20px", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg }}>
             {me.showOnMap === false ? (
               <span style={{ fontSize: 14, color: T.muted }}>{tr("Tu n'apparais pas sur la carte. Tu peux changer ça dans ton espace.", "You don't appear on the map. You can change this in your space.")}</span>
             ) : (
@@ -307,6 +345,36 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
         {error && <p style={{ color: T.red, fontSize: 14 }}>{error}</p>}
         {!data && !error && <p style={{ color: T.muted, fontSize: 14 }}>{tr("Chargement de la carte…", "Loading the map…")}</p>}
 
+        {data && full && createPortal(
+          <div role="dialog" aria-modal="true" aria-label={tr("Globe des destinations", "Destinations globe")}
+               style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#ffffff", display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 14px", padding: "12px 20px", paddingTop: "calc(12px + env(safe-area-inset-top, 0px))", borderBottom: `1px solid ${T.border}` }}>
+              <span style={{ fontFamily: T.serif || "inherit", fontSize: 20, fontWeight: 600, color: T.text, flex: "1 1 auto" }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</span>
+              <button onClick={() => setFull(false)} style={{ ...pill(false), padding: "8px 14px", fontSize: 14, order: 2 }}>{tr("Fermer", "Close")} ✕</button>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, order: 3, flexBasis: "100%" }}>
+                {semesters().map(([v, label]) => (
+                  <button key={v} style={pill(sem === v)} onClick={() => { setSem(v); setSelected(null); }}>{label}</button>
+                ))}
+              </div>
+            </div>
+            <div style={{ position: "relative", flex: 1, minHeight: 0, background: "radial-gradient(ellipse at 50% 45%, #0b2a4a 0%, #1d1d1f 55%, #000a14 100%)" }}>
+              <Suspense fallback={<p style={{ textAlign: "center", marginTop: 80, color: "rgba(255,255,255,0.6)", fontSize: 14 }}>{tr("Chargement du globe…", "Loading the globe…")}</p>}>
+                <Globe cities={globeCities} isMine={isMine} selected={globeSelected} onSelect={setSelected} />
+              </Suspense>
+              <p style={{ position: "absolute", left: 0, right: 0, top: 12, margin: 0, textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.55)", pointerEvents: "none" }}>
+                {tr("Glisse pour faire tourner · molette ou pincement pour zoomer · touche une ville", "Drag to rotate · scroll or pinch to zoom · tap a city")}
+              </p>
+              {selected && (
+                <div style={{ position: "absolute", left: 16, right: 16, bottom: 16, display: "flex", justifyContent: "flex-start", pointerEvents: "none" }}>
+                  <div style={{ width: "100%", maxWidth: 420, maxHeight: "45vh", overflowY: "auto", pointerEvents: "auto" }}>
+                    {renderPanel({ marginTop: 0, boxShadow: T.shadowMd })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
 
         {data && (
           <>
@@ -320,6 +388,10 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                 {Object.entries(VIEWS).map(([v, { label, box: target }]) => (
                   <button key={v} style={pill(false)} onClick={() => animateTo(target)}>{label}</button>
                 ))}
+                <button style={{ ...pill(true), display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setFull(true)}>
+                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" /></svg>
+                  {tr("Plein écran", "Full screen")}
+                </button>
               </div>
             </div>
 
@@ -330,7 +402,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
                    onDoubleClick={e => { const [mx, my] = toMap(e.clientX, e.clientY); zoomAt(e.shiftKey ? 2 : 0.5, mx, my); }}
                    onClick={() => { if (!dragged.current) setSelected(null); }}>
-                <path d={LAND_PATH} fill="#dcdce1" />
+                <image href={EARTH_FLAT} x={0} y={0} width={MAP_W} height={MAP_H} preserveAspectRatio="none" />
                 {[...cities].reverse().sort((a, b) => isMine(a) - isMine(b)).map(c => {
                   const [x, y] = cityPos(c);
                   const r = radius(c.n);
@@ -395,6 +467,63 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   );
 }
 
+// Aperçu cliquable de la carte, pour la page d'accueil
+export function MapPreview({ T, onOpen }) {
+  const [cities, setCities] = useState(null);
+  useEffect(() => {
+    fetch("/api/map")
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(d => setCities((d.cities || []).filter(c => c.count >= MIN_SHOW && cityPos(c))))
+      .catch(() => setCities([]));
+  }, []);
+  const max = Math.max(1, ...(cities || []).map(c => c.count));
+  const VB_Y = 20, VB_H = MAP_H - 60;
+  return (
+    <button onClick={onOpen} aria-label={tr("Voir la carte des départs", "See the departures map")}
+            style={{ width: "100%", padding: 0, textAlign: "left", cursor: "pointer", background: T.bgCard, border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg, overflow: "hidden", display: "block" }}>
+      <span style={{ position: "relative", display: "block" }}>
+      <svg viewBox={`0 ${VB_Y} ${MAP_W} ${VB_H}`} style={{ width: "100%", height: "auto", display: "block", background: OCEAN }} aria-hidden="true">
+        <image href={EARTH_FLAT} x={0} y={0} width={MAP_W} height={MAP_H} preserveAspectRatio="none" />
+        {(cities || []).map(c => {
+          const [x, y] = cityPos(c);
+          return <circle key={c.country + c.city} cx={x} cy={y} r={4 + 9 * Math.sqrt(c.count / max)} fill={RED} fillOpacity={0.85} stroke="#fff" strokeWidth={1.2} />;
+        })}
+      </svg>
+      </span>
+      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "16px 18px", borderTop: `1px solid ${T.border}` }}>
+        <span>
+          <span style={{ display: "block", fontSize: 15, fontWeight: 500, color: T.text }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</span>
+          <span style={{ display: "block", fontSize: 13, color: T.muted, marginTop: 2 }}>
+            {cities ? tr(`${cities.length} villes sur la carte`, `${cities.length} cities on the map`) : tr("Chargement…", "Loading…")}
+          </span>
+        </span>
+        <span style={{ fontSize: 14, color: T.text, whiteSpace: "nowrap" }}>{tr("Voir la carte", "See the map")}</span>
+      </span>
+    </button>
+  );
+}
+
+// Globe de l'accueil : tourne tout seul, se fait tourner à la souris / au doigt (sans bloquer le défilement).
+// cities : données de /api/map · focus : ville à centrer · onPick : clic sur une ville
+export function HomeGlobe({ T, cities, myDest = null, focus = null, onPick, onOpenMap }) {
+  const list = useMemo(() => (cities || []).map(c => { const ll = cityLngLat(c); return ll ? { ...c, n: c.count, lng: ll[0], lat: ll[1] } : null; }).filter(Boolean), [cities]);
+  const isMine = c => !!myDest && c.city === myDest.city && c.country === myDest.country;
+  const target = focus || myDest;
+  const selected = target ? list.find(c => c.city === target.city && c.country === target.country) || null : null;
+  return (
+    <div>
+      <div style={{ position: "relative", width: "100%", maxWidth: 520, aspectRatio: "1 / 1", margin: "0 auto" }}>
+        <Suspense fallback={<div style={{ position: "absolute", inset: "8%", borderRadius: "50%", background: "radial-gradient(circle at 35% 30%, #2a5d8f, #0a0a0a)" }} />}>
+          <Globe cities={list} isMine={isMine} selected={selected} onSelect={c => c && onPick?.(c)} zoomable={false} touchAction="pan-y" />
+        </Suspense>
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 16, marginTop: 8, fontSize: 14, color: T.muted }}>
+        <span>{cities ? tr(`${list.length} villes dans le monde`, `${list.length} cities worldwide`) : tr("Chargement…", "Loading…")}</span>
+        <button onClick={onOpenMap} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.accent, cursor: "pointer" }}>{tr("Voir la carte", "See the map")}</button>
+      </div>
+    </div>
+  );
+}
 
 // ── Annuaire : tous les étudiants qui partent, sous la carte ──
 // Réservé aux étudiants connectés. Le bouton WhatsApp n'apparaît que si la personne l'a accepté
@@ -425,13 +554,13 @@ export function Directory({ T, people, token, onLogin, sem = "all", title = true
   const norm = x => (x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const n = norm(q.trim());
   const list = n ? all.filter(p => [p.name, p.school, p.city, cityName(p.city), p.country, countryName(p.country)].some(v => norm(v).includes(n))) : all;
-  const h2 = { fontFamily: T.serif || "inherit", fontSize: 24, fontWeight: 600, color: T.text, margin: "0 0 6px" };
+  const h2 = { fontFamily: T.serif || "inherit", fontSize: 28, fontWeight: 700, color: T.text, margin: "0 0 6px", letterSpacing: "-0.03em" };
 
   if (!token) return (
-    <div style={{ marginTop: 32, padding: "20px 22px", border: `1px solid ${T.border}`, borderRadius: T.radiusLg }}>
+    <div style={{ marginTop: 32, padding: "20px 22px", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg }}>
       <h2 style={h2}>{tr("Annuaire des étudiants", "Student directory")}</h2>
       <p style={{ margin: "0 0 14px", fontSize: 15, color: T.muted, lineHeight: 1.6 }}>{tr("Inscris-toi pour voir qui part où et contacter les autres étudiants sur WhatsApp.", "Sign up to see who's going where and message other students on WhatsApp.")}</p>
-      {onLogin && <button onClick={onLogin} style={{ padding: "11px 18px", background: T.navy, color: T.accentFg, border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Voir l'annuaire", "See the directory")}</button>}
+      {onLogin && <button onClick={onLogin} style={{ padding: "11px 18px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Voir l'annuaire", "See the directory")}</button>}
     </div>
   );
 
@@ -460,7 +589,7 @@ export function Directory({ T, people, token, onLogin, sem = "all", title = true
                 const small = { flexShrink: 0, padding: "8px 12px", borderRadius: T.radius, fontSize: 13, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" };
                 if (link === "connected") return <span style={{ ...small, cursor: "default", color: T.green }}>{tr("Connectés · rafraîchis", "Connected · refresh")}</span>;
                 if (link === "pending_out") return <span style={{ ...small, cursor: "default", color: T.muted, background: T.bgHover }}>{tr("Demande envoyée", "Request sent")}</span>;
-                if (link === "pending_in") return <button disabled={busy === p.uid} onClick={() => act(p, { action: "answer", from: p.uid, accept: true })} style={{ ...small, background: T.navy, color: T.accentFg, border: "none" }}>{tr("Accepter sa demande", "Accept request")}</button>;
+                if (link === "pending_in") return <button disabled={busy === p.uid} onClick={() => act(p, { action: "answer", from: p.uid, accept: true })} style={{ ...small, background: T.navy, color: "#fff", border: "none" }}>{tr("Accepter sa demande", "Accept request")}</button>;
                 return <button disabled={busy === p.uid} onClick={() => act(p, { action: "request", to: p.uid })} style={{ ...small, background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}` }}>{busy === p.uid ? "…" : tr("Demander à se connecter", "Ask to connect")}</button>;
               })()}
               {p.whatsapp && (
@@ -492,7 +621,7 @@ export function DirectoryPage({ T, token, onLogin }) {
   }, [token]);
   return (
     <div>
-      <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>{tr("Annuaire", "Directory")}</h1>
+      <h1 style={{ fontFamily: T.serif || "inherit", fontSize: "clamp(32px, 4.6vw, 44px)", fontWeight: 700, color: T.text, margin: "0 0 10px", letterSpacing: "-0.035em", lineHeight: 1.06 }}>{tr("Annuaire", "Directory")}</h1>
       <p style={{ fontSize: 15, color: T.muted, margin: "0 0 4px", lineHeight: 1.6 }}>{tr("Cherche un étudiant emlyon par nom, ville ou école, et contacte-le.", "Search for an emlyon student by name, city or school, and get in touch.")}</p>
       <div style={{ marginTop: -16 }}><Directory T={T} people={people} token={token} onLogin={onLogin} title={false} /></div>
     </div>
