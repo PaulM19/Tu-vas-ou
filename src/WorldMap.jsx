@@ -4,6 +4,7 @@ import { MAP_W, MAP_H, CITY_POS } from "./mapData";
 import { ShareBar, SITE_URL, mapMessage, waButton, WhatsAppIcon } from "./share";
 import { Avatar, LinkedinButton } from "./Avatar";
 import { tr, cityName, countryName, periodLabel } from "./i18n";
+import { CITY_PHOTOS } from "./cityPhotos";
 
 // Une ville n'apparaît que si au moins MIN_SHOW étudiants y partent (avec le filtre de semestre choisi).
 // À 1, toutes les villes sont visibles. Passer à 2 masque les villes où un étudiant est seul
@@ -536,8 +537,19 @@ export async function connectAction(token, body) {
   return d;
 }
 
+// Annuaire : rangé par ville (ta ville d'abord), filtre par continent, recherche
+const DIR_ZONES = [
+  ["all", ["Tous", "All"]], ["Europe", ["Europe", "Europe"]], ["Asie", ["Asie", "Asia"]],
+  ["Amériques", ["Amériques", "Americas"]], ["Afrique", ["Afrique", "Africa"]], ["Océanie", ["Océanie", "Oceania"]],
+];
+const zoneOf = p => {
+  const c = (cityPos({ city: p.city }) || [])[2];
+  return c && c.startsWith("Amérique") ? "Amériques" : c || null;
+};
+
 export function Directory({ T, people, token, onLogin, sem = "all", title = true }) {
   const [q, setQ] = useState("");
+  const [zone, setZone] = useState("all");
   // Statut des demandes modifié pendant la visite (sans recharger la liste)
   const [links, setLinks] = useState({});
   const [busy, setBusy] = useState(null);
@@ -548,63 +560,104 @@ export function Directory({ T, people, token, onLogin, sem = "all", title = true
     catch (e) { setErr(e.message); }
     setBusy(null);
   };
+  const mine = useMemo(() => {
+    for (const c of people || []) if (c.people.some(p => p.me)) return `${c.country}|${c.city}`;
+    return null;
+  }, [people]);
   const all = useMemo(() => (people || []).flatMap(c => c.people.map(p => ({ ...p, city: c.city, country: c.country })))
     .filter(p => !p.me && (sem === "all" || p.semester === sem))
     .sort((a, b) => a.name.localeCompare(b.name, "fr")), [people, sem]);
   const norm = x => (x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const n = norm(q.trim());
-  const list = n ? all.filter(p => [p.name, p.school, p.city, cityName(p.city), p.country, countryName(p.country)].some(v => norm(v).includes(n))) : all;
+  const filtered = all.filter(p => (zone === "all" || zoneOf(p) === zone)
+    && (!n || [p.name, p.school, p.city, cityName(p.city), p.country, countryName(p.country)].some(v => norm(v).includes(n))));
+  // Groupes par ville : la sienne d'abord, puis les plus nombreuses
+  const groups = useMemo(() => {
+    const m = new Map();
+    for (const p of filtered) { const k = `${p.country}|${p.city}`; if (!m.has(k)) m.set(k, { key: k, city: p.city, country: p.country, people: [] }); m.get(k).people.push(p); }
+    return [...m.values()].sort((a, b) => (b.key === mine) - (a.key === mine) || b.people.length - a.people.length || cityName(a.city).localeCompare(cityName(b.city), "fr"));
+  }, [filtered, mine]);
+  const zonesPresent = new Set(all.map(zoneOf).filter(Boolean));
   const h2 = { fontFamily: T.serif || "inherit", fontSize: 28, fontWeight: 700, color: T.text, margin: "0 0 6px", letterSpacing: "-0.03em" };
+  const pillBtn = { flexShrink: 0, padding: "8px 14px", borderRadius: 980, fontSize: 14, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" };
 
   if (!token) return (
-    <div style={{ marginTop: 32, padding: "20px 22px", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg }}>
+    <div style={{ marginTop: 32, padding: "22px 24px", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)", borderRadius: T.radiusLg }}>
       <h2 style={h2}>{tr("Annuaire des étudiants", "Student directory")}</h2>
-      <p style={{ margin: "0 0 14px", fontSize: 15, color: T.muted, lineHeight: 1.6 }}>{tr("Inscris-toi pour voir qui part où et contacter les autres étudiants sur WhatsApp.", "Sign up to see who's going where and message other students on WhatsApp.")}</p>
-      {onLogin && <button onClick={onLogin} style={{ padding: "11px 18px", background: T.navy, color: "#fff", border: "none", borderRadius: T.radius, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>{tr("Voir l'annuaire", "See the directory")}</button>}
+      <p style={{ margin: "0 0 16px", fontSize: 16, color: T.muted, lineHeight: 1.5 }}>{tr("Inscris-toi pour voir qui part où et contacter les autres étudiants sur WhatsApp.", "Sign up to see who's going where and message other students on WhatsApp.")}</p>
+      {onLogin && <button onClick={onLogin} style={{ padding: "12px 22px", background: T.accent, color: "#fff", border: "none", borderRadius: 980, fontSize: 16, cursor: "pointer", boxShadow: "0 6px 18px rgba(0,113,227,0.28)" }}>{tr("Voir l'annuaire", "See the directory")}</button>}
     </div>
   );
 
   return (
     <div style={{ marginTop: 32 }}>
       {title && <h2 style={h2}>{tr("Annuaire des étudiants", "Student directory")}</h2>}
-      <p style={{ margin: "0 0 14px", fontSize: 15, color: T.muted }}>
-        {people === null ? tr("Chargement…", "Loading…") : tr(`${all.length} étudiant${all.length > 1 ? "s" : ""}${sem !== "all" ? " ce semestre" : ""}`, `${all.length} student${all.length > 1 ? "s" : ""}${sem !== "all" ? " this semester" : ""}`)}
-      </p>
-      <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr("Chercher un nom, une ville, une école…", "Search a name, a city, a school…")}
-             style={{ width: "100%", height: 46, padding: "0 14px", border: `1px solid ${T.borderStrong}`, borderRadius: T.radius, fontSize: 15, fontFamily: "inherit", boxSizing: "border-box", marginBottom: 8 }} />
-      <div style={{ borderTop: `1px solid ${T.border}` }}>
-        {list.map((p, i) => {
-          return (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: `1px solid ${T.border}` }}>
-              <Avatar name={p.name} photo={p.photo} size={40} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: T.text }}>{p.name}</p>
-                <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {cityName(p.city)} · {p.tripType === "internship" ? `${tr("Stage", "Internship")} · ` : ""}{p.school}{periodLabel(p.semester, p.tripType) ? ` · ${periodLabel(p.semester, p.tripType)}` : ""}{p.year ? ` · ${p.year}–${String(p.year + 1).slice(2)}` : ""}
-                </p>
-              </div>
-              <LinkedinButton url={p.linkedin} size={34} />
-              {!p.whatsapp && p.uid && (() => {
-                const link = links[p.uid] || p.link;
-                const small = { flexShrink: 0, padding: "8px 12px", borderRadius: T.radius, fontSize: 13, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" };
-                if (link === "connected") return <span style={{ ...small, cursor: "default", color: T.green }}>{tr("Connectés · rafraîchis", "Connected · refresh")}</span>;
-                if (link === "pending_out") return <span style={{ ...small, cursor: "default", color: T.muted, background: T.bgHover }}>{tr("Demande envoyée", "Request sent")}</span>;
-                if (link === "pending_in") return <button disabled={busy === p.uid} onClick={() => act(p, { action: "answer", from: p.uid, accept: true })} style={{ ...small, background: T.navy, color: "#fff", border: "none" }}>{tr("Accepter sa demande", "Accept request")}</button>;
-                return <button disabled={busy === p.uid} onClick={() => act(p, { action: "request", to: p.uid })} style={{ ...small, background: T.bgCard, color: T.text, border: `1px solid ${T.borderStrong}` }}>{busy === p.uid ? "…" : tr("Demander à se connecter", "Ask to connect")}</button>;
-              })()}
-              {p.whatsapp && (
-                <a href={`https://wa.me/${p.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(tr(`Salut ${p.name.split(" ")[0]} ! Je t'ai trouvé sur l'annuaire de Tu pars où ?.`, `Hi ${p.name.split(" ")[0]}! I found you in the Tu pars où ? directory.`))}`}
-                   target="_blank" rel="noopener noreferrer" style={{ ...waButton, flexShrink: 0, padding: "8px 12px", borderRadius: T.radius, fontSize: 14 }}>
-                  <WhatsAppIcon size={15} /> WhatsApp
-                </a>
-              )}
-            </div>
-          );
-        })}
-        {people !== null && !list.length && <p style={{ margin: "14px 0", fontSize: 14, color: T.muted }}>{tr("Personne ne correspond à ta recherche.", "Nobody matches your search.")}</p>}
+
+      {/* Recherche */}
+      <div style={{ position: "relative", marginBottom: 12 }}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={T.faint} strokeWidth="2" strokeLinecap="round" style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)" }}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr("Chercher un nom, une ville, une école…", "Search a name, a city, a school…")}
+               style={{ width: "100%", height: 52, padding: "0 16px 0 44px", border: "1px solid transparent", borderRadius: 14, background: T.bgSoft || "#f5f5f7", fontSize: 17, fontFamily: "inherit", boxSizing: "border-box", color: T.text }} />
       </div>
+
+      {/* Continents */}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+        {DIR_ZONES.filter(([z]) => z === "all" || zonesPresent.has(z)).map(([z, label]) => {
+          const on = zone === z;
+          return <button key={z} onClick={() => setZone(z)} aria-pressed={on}
+                         style={{ padding: "7px 14px", borderRadius: 980, fontSize: 14, fontWeight: on ? 600 : 400, border: "none", cursor: "pointer", background: on ? T.text : T.bgSoft || "#f5f5f7", color: on ? "#fff" : T.text }}>{tr(...label)}</button>;
+        })}
+      </div>
+      <p style={{ margin: "6px 0 8px", fontSize: 14, color: T.muted }}>
+        {people === null ? tr("Chargement…", "Loading…")
+          : tr(`${filtered.length} étudiant${filtered.length > 1 ? "s" : ""} · ${groups.length} ville${groups.length > 1 ? "s" : ""}`, `${filtered.length} student${filtered.length > 1 ? "s" : ""} · ${groups.length} cit${groups.length > 1 ? "ies" : "y"}`)}
+      </p>
+
+      {groups.map(g => {
+        const photo = CITY_PHOTOS[g.city];
+        const isMine = g.key === mine;
+        return (
+          <section key={g.key} style={{ marginTop: 22 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
+              <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, flexShrink: 0, background: photo ? `center / cover url("${photo.src}")` : T.bgSoft || "#f5f5f7" }} />
+              <div style={{ minWidth: 0 }}>
+                <p style={{ margin: 0, fontSize: 19, fontWeight: 700, letterSpacing: "-0.02em", color: T.text }}>
+                  {cityName(g.city)}{isMine && <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 600, color: T.accent }}>{tr("Ta ville", "Your city")}</span>}
+                </p>
+                <p style={{ margin: 0, fontSize: 13, color: T.muted }}>{countryName(g.country)} · {g.people.length} {g.people.length > 1 ? tr("étudiants", "students") : tr("étudiant", "student")}</p>
+              </div>
+            </div>
+            {g.people.map((p, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: `1px solid ${T.border}` }}>
+                <Avatar name={p.name} photo={p.photo} size={40} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ margin: 0, fontSize: 16, fontWeight: 500, color: T.text }}>{p.name}</p>
+                  <p style={{ margin: "2px 0 0", fontSize: 13, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {p.tripType === "internship" ? `${tr("Stage", "Internship")} · ` : p.tripType === "freemover" ? "Freemover · " : ""}{p.school}{periodLabel(p.semester, p.tripType) ? ` · ${periodLabel(p.semester, p.tripType)}` : ""}{p.year ? ` · ${p.year}–${String(p.year + 1).slice(2)}` : ""}
+                  </p>
+                </div>
+                <LinkedinButton url={p.linkedin} size={34} />
+                {!p.whatsapp && p.uid && (() => {
+                  const link = links[p.uid] || p.link;
+                  if (link === "connected") return <span style={{ ...pillBtn, cursor: "default", color: T.green }}>{tr("Connectés · rafraîchis", "Connected · refresh")}</span>;
+                  if (link === "pending_out") return <span style={{ ...pillBtn, cursor: "default", color: T.muted, background: T.bgSoft || "#f5f5f7" }}>{tr("Demande envoyée", "Request sent")}</span>;
+                  if (link === "pending_in") return <button disabled={busy === p.uid} onClick={() => act(p, { action: "answer", from: p.uid, accept: true })} style={{ ...pillBtn, background: T.accent, color: "#fff", border: "none" }}>{tr("Accepter", "Accept")}</button>;
+                  return <button disabled={busy === p.uid} onClick={() => act(p, { action: "request", to: p.uid })} style={{ ...pillBtn, background: "transparent", color: T.accent, border: `1px solid ${T.accent}` }}>{busy === p.uid ? "…" : tr("Se connecter", "Connect")}</button>;
+                })()}
+                {p.whatsapp && (
+                  <a href={`https://wa.me/${p.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(tr(`Salut ${p.name.split(" ")[0]} ! Je t'ai trouvé sur l'annuaire de Tu pars où ?.`, `Hi ${p.name.split(" ")[0]}! I found you in the Tu pars où ? directory.`))}`}
+                     target="_blank" rel="noopener noreferrer" style={{ ...waButton, flexShrink: 0, padding: "8px 14px", borderRadius: 980, fontSize: 14 }}>
+                    <WhatsAppIcon size={15} /> WhatsApp
+                  </a>
+                )}
+              </div>
+            ))}
+          </section>
+        );
+      })}
+      {people !== null && !groups.length && <p style={{ margin: "18px 0", fontSize: 15, color: T.muted }}>{tr("Personne ne correspond à ta recherche.", "Nobody matches your search.")}</p>}
       {err && <p style={{ margin: "10px 0 0", fontSize: 14, color: T.red }}>{err}</p>}
-      <p style={{ margin: "10px 0 0", fontSize: 13, color: T.faint }}>{tr("Tu vois directement le WhatsApp de tes matchs. Pour les autres, demande à te connecter : leur numéro s'affiche quand ils acceptent.", "You see your matches' WhatsApp directly. For others, ask to connect: their number shows once they accept.")}</p>
+      <p style={{ margin: "18px 0 0", fontSize: 13, color: T.faint, lineHeight: 1.5 }}>{tr("« Se connecter » envoie une demande : son WhatsApp s'affiche quand il accepte. Celui de tes matchs est visible directement.", "“Connect” sends a request: their WhatsApp shows once they accept. Your matches' is visible right away.")}</p>
     </div>
   );
 }
@@ -622,8 +675,8 @@ export function DirectoryPage({ T, token, onLogin }) {
   return (
     <div>
       <h1 style={{ fontFamily: T.serif || "inherit", fontSize: "clamp(32px, 4.6vw, 44px)", fontWeight: 700, color: T.text, margin: "0 0 10px", letterSpacing: "-0.035em", lineHeight: 1.06 }}>{tr("Annuaire", "Directory")}</h1>
-      <p style={{ fontSize: 15, color: T.muted, margin: "0 0 4px", lineHeight: 1.6 }}>{tr("Cherche un étudiant emlyon par nom, ville ou école, et contacte-le.", "Search for an emlyon student by name, city or school, and get in touch.")}</p>
-      <div style={{ marginTop: -16 }}><Directory T={T} people={people} token={token} onLogin={onLogin} title={false} /></div>
+      <p style={{ fontSize: 17, color: T.muted, margin: "0 0 4px", lineHeight: 1.5 }}>{tr("Trouve les étudiants emlyon de ta ville, ou cherche quelqu'un par nom, ville ou école.", "Find the emlyon students in your city, or search someone by name, city or school.")}</p>
+      <div style={{ marginTop: -8 }}><Directory T={T} people={people} token={token} onLogin={onLogin} title={false} /></div>
     </div>
   );
 }
