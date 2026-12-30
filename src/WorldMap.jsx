@@ -76,6 +76,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
   const [box, setBox] = useState(VIEWS.monde.box);
+  const [view, setView] = useState("monde"); // bouton de zone actif (null après un zoom à la main)
   const svgRef = useRef(null);
   const boxRef = useRef(box);
   boxRef.current = box;
@@ -105,6 +106,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   // Zoom de facteur f centré sur le point (mx, my) de la carte
   const zoomAt = (f, mx, my) => {
     cancelAnimationFrame(anim.current);
+    setView(null); // zoom à la main : plus aucun bouton de zone n'est actif
     const [x, y, w, h] = boxRef.current;
     const nw = Math.min(MAP_W, Math.max(MIN_W, w * f)), s = nw / w;
     setBox(clampBox([mx - (mx - x) * s, my - (my - y) * s, nw]));
@@ -231,6 +233,25 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   const shown = cities.reduce((s, c) => s + c.n, 0);
   const mine = cities.find(isMine);
 
+  // Cadrages : Monde + chaque continent où il y a des villes (calculé à partir des points)
+  const views = useMemo(() => {
+    const groups = {};
+    for (const c of cities) {
+      const pos = cityPos(c); if (!pos) continue;
+      const k = (pos[2] || "").startsWith("Amérique") ? "Amériques" : pos[2];
+      (groups[k] = groups[k] || []).push(pos);
+    }
+    const order = [["Europe", "Europe", "Europe"], ["Asie", "Asie", "Asia"], ["Amériques", "Amériques", "Americas"], ["Afrique", "Afrique", "Africa"], ["Océanie", "Océanie", "Oceania"]];
+    const out = [["monde", tr("Monde", "World"), VIEWS.monde.box]];
+    for (const [k, fr, en] of order) {
+      const pts = groups[k]; if (!pts?.length) continue;
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const pad = 18;
+      out.push([k, tr(fr, en), fitBox([x0 - pad, y0 - pad, Math.max(x1 - x0, 60) + 2 * pad, Math.max(y1 - y0, 30) + 2 * pad])]);
+    }
+    return out;
+  }, [cities]);
   const card = { background: T.bgCard, border: `1px solid ${T.border}`, borderRadius: T.radiusLg, boxShadow: T.shadow };
   const pill = active => ({
     padding: "9px 16px", fontSize: 14, borderRadius: 99, cursor: "pointer",
@@ -245,13 +266,18 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
               const list = (entry?.people || []).filter(p => sem === "all" || p.semester === sem);
               const hidden = Math.max(0, selected.n - list.length);
               return (
-                <div style={{ ...card, padding: "18px 20px", marginTop: 10, ...extra }}>
-                  <p style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 500, color: T.text }}>{cityName(selected.city)} <span style={{ color: T.muted, fontWeight: 400 }}>· {countryName(selected.country)}</span></p>
-                  <p style={{ margin: "0 0 12px", fontSize: 14, color: T.muted }}>{selected.n} {tr("étudiant", "student")}{selected.n > 1 ? "s" : ""}{sem !== "all" ? tr(" ce semestre", " this semester") : ""}</p>
+                <div style={{ ...card, padding: "16px 20px 18px", marginTop: 14, borderRadius: 20, ...extra }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 12 }}>
+                    {CITY_PHOTOS[selected.city] && <img src={CITY_PHOTOS[selected.city].src} alt="" style={{ width: 84, height: 56, objectFit: "cover", borderRadius: 12, flexShrink: 0 }} />}
+                    <div style={{ minWidth: 0 }}>
+                  <p style={{ margin: "0 0 2px", fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: T.text }}>{cityName(selected.city)} <span style={{ color: T.muted, fontWeight: 400, fontSize: 16 }}>· {countryName(selected.country)}</span></p>
+                  <p style={{ margin: 0, fontSize: 14, color: T.muted }}>{selected.n} {tr("étudiant", "student")}{selected.n > 1 ? "s" : ""}{sem !== "all" ? tr(" ce semestre", " this semester") : ""}</p>
+                    </div>
+                  </div>
                   {!token ? (
                     <p style={{ margin: 0, fontSize: 14, color: T.muted }}>
                       {onLogin
-                        ? <><button onClick={onLogin} style={{ background: "none", border: "none", padding: 0, fontSize: 14, color: T.accent, cursor: "pointer" }}>{tr("Connecte-toi", "Log in")}</button> {tr("pour voir qui part dans cette ville.", "to see who's going to this city.")}</>
+                        ? <><button onClick={onLogin} style={{ background: "none", border: "none", padding: 0, fontSize: 14, fontWeight: 600, color: T.text, textDecoration: "underline", cursor: "pointer" }}>{tr("Connecte-toi", "Log in")}</button> {tr("pour voir qui part dans cette ville.", "to see who's going to this city.")}</>
                         : tr("Connecte-toi pour voir qui part dans cette ville.", "Log in to see who's going to this city.")}
                     </p>
                   ) : people === null ? (
@@ -276,12 +302,12 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
   return (
     <div>
       <div>
-        <button onClick={onBack} style={{ background: "none", border: "none", padding: "4px 0", fontSize: 14, color: T.muted, cursor: "pointer", marginBottom: 40 }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", padding: "4px 0", fontSize: 14, color: T.muted, cursor: "pointer", marginBottom: 24 }}>
           ← {backLabel.replace(/^←\s*/, "")}
         </button>
 
-        <h1 style={{ fontFamily: T.serif || "inherit", fontSize: 34, fontWeight: 600, color: T.text, margin: "0 0 10px", letterSpacing: "-0.5px" }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</h1>
-        <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px", lineHeight: 1.6 }}>
+        <h1 style={{ fontSize: "clamp(34px, 5vw, 48px)", fontWeight: 800, color: T.text, margin: "0 0 12px", letterSpacing: "-0.035em", lineHeight: 1.05 }}>{tr("Où partent les étudiants emlyon ?", "Where are emlyon students going?")}</h1>
+        <p style={{ fontSize: 17, color: T.muted, margin: "0 0 24px", lineHeight: 1.5 }}>
           {token ? tr("Clique sur une ville pour voir qui y part.", "Click a city to see who's going there.") : tr("Chaque point est une ville où part au moins un étudiant, en échange ou en stage. Plus il est gros, plus il y a d'étudiants.", "Each dot is a destination city. The bigger it is, the more students there are.")}
         </p>
 
@@ -311,20 +337,20 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
 
         {data && (
           <>
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {semesters().map(([v, label]) => (
-                  <button key={v} style={pill(sem === v)} onClick={() => { setSem(v); setSelected(null); }}>{label}</button>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+              <div className="tpo-chips" role="group" aria-label={tr("Zone", "Area")}>
+                {views.map(([v, label, target]) => (
+                  <button key={v} type="button" aria-pressed={view === v} onClick={() => { setView(v); animateTo(target); }}>{label}</button>
                 ))}
               </div>
-              <div style={{ display: "flex", gap: 6 }}>
-                {Object.entries(VIEWS).map(([v, { label, box: target }]) => (
-                  <button key={v} style={pill(false)} onClick={() => animateTo(target)}>{label}</button>
+              <div className="tpo-chips tpo-chips-sm" role="group" aria-label={tr("Semestre", "Semester")}>
+                {semesters().map(([v, label]) => (
+                  <button key={v} type="button" aria-pressed={sem === v} onClick={() => { setSem(v); setSelected(null); }}>{label}</button>
                 ))}
               </div>
             </div>
 
-            <div style={{ ...card, padding: 0, position: "relative", overflow: "hidden", background: OCEAN, border: "none" }}>
+            <div style={{ ...card, padding: 0, position: "relative", overflow: "hidden", background: OCEAN, border: "none", boxShadow: "none", borderRadius: 20 }}>
               <svg ref={svgRef} viewBox={`${bx} ${by} ${bw} ${bh}`}
                    style={{ width: "100%", height: "auto", display: "block", aspectRatio: `${MAP_W} / ${MAP_H}`, touchAction: "none", cursor: gesture.current?.type === "pan" && dragged.current ? "grabbing" : "grab", userSelect: "none" }}
                    preserveAspectRatio="xMidYMid meet"

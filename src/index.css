@@ -58,6 +58,7 @@ button:disabled{cursor:not-allowed}
 .tpo-chips::-webkit-scrollbar{display:none}
 .tpo-chips button{flex-shrink:0;border:1px solid #e9e9ec;border-radius:99px;padding:9px 16px;background:#fff;color:#111113;font-size:15px;font-weight:500;cursor:pointer}
 .tpo-chips button[aria-pressed=true]{background:#111113;border-color:#111113;color:#fff}
+.tpo-chips-sm button{padding:6px 13px;font-size:14px}
 .tpo-cities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 20px}
 .tpo-city{border:0;padding:0;background:none;color:#111113;text-align:left;cursor:pointer}
 .tpo-city img,.tpo-city-empty{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;margin-bottom:10px;background:#f1f1f3}
