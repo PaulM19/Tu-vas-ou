@@ -444,7 +444,8 @@ const zoneOf = p => {
   return c && c.startsWith("Amérique") ? "Amériques" : c || null;
 };
 
-export function Directory({ T, people, token, onLogin, sem = "all", title = true }) {
+// searchOnly : seulement la barre de recherche, les résultats apparaissent quand on tape (Mon espace)
+export function Directory({ T, people, token, onLogin, sem = "all", title = true, searchOnly = false }) {
   const [q, setQ] = useState("");
   const [zone, setZone] = useState("all");
   // Statut des demandes modifié pendant la visite (sans recharger la liste)
@@ -497,6 +498,7 @@ export function Directory({ T, people, token, onLogin, sem = "all", title = true
                style={{ width: "100%", height: 58, padding: "0 20px 0 48px", border: "1px solid #e9e9ec", borderRadius: 99, background: "#fff", boxShadow: "0 8px 30px rgba(17,17,19,.1)", fontSize: 17, fontFamily: "inherit", boxSizing: "border-box", color: T.text }} />
       </div>
 
+      {searchOnly && n.length < 2 ? null : <>
       {/* Continents : mêmes filtres que l'accueil */}
       <div className="tpo-chips" role="group" aria-label={tr("Continent", "Continent")} style={{ marginBottom: 6 }}>
         {DIR_ZONES.filter(([z]) => z === "all" || zonesPresent.has(z)).map(([z, label]) => (
@@ -551,13 +553,33 @@ export function Directory({ T, people, token, onLogin, sem = "all", title = true
         );
       })}
       {people !== null && !groups.length && <p style={{ margin: "18px 0", fontSize: 15, color: T.muted }}>{tr("Personne ne correspond à ta recherche.", "Nobody matches your search.")}</p>}
+      </>}
       {err && <p style={{ margin: "10px 0 0", fontSize: 14, color: T.red }}>{err}</p>}
-      <p style={{ margin: "18px 0 0", fontSize: 13, color: T.faint, lineHeight: 1.5 }}>{tr("« Se connecter » envoie une demande : son WhatsApp s'affiche quand il accepte. Celui de tes matchs est visible directement.", "“Connect” sends a request: their WhatsApp shows once they accept. Your matches' is visible right away.")}</p>
+      {!(searchOnly && n.length < 2) && <p style={{ margin: "18px 0 0", fontSize: 13, color: T.faint, lineHeight: 1.5 }}>{tr("« Se connecter » envoie une demande : son WhatsApp s'affiche quand il accepte. Celui de tes matchs est visible directement.", "“Connect” sends a request: their WhatsApp shows once they accept. Your matches' is visible right away.")}</p>}
     </div>
   );
 }
 
 // Page « Annuaire » (menu) : la même liste, en plein écran, pour chercher un profil
+// Mon espace : « Chercher un étudiant »
+export function StudentSearch({ T, token }) {
+  const [people, setPeople] = useState(null);
+  useEffect(() => {
+    if (!token) return;
+    fetch("/api/map-people", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: "{}" })
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(d => setPeople(d.cities || []))
+      .catch(() => setPeople([]));
+  }, [token]);
+  return (
+    <section style={{ marginTop: "clamp(40px, 6vw, 64px)" }}>
+      <h2 style={{ fontSize: "clamp(26px, 3.4vw, 34px)", fontWeight: 800, letterSpacing: "-0.03em", color: T.text, margin: "0 0 6px" }}>{tr("Chercher un étudiant", "Search for a student")}</h2>
+      <p style={{ fontSize: 17, color: T.muted, margin: 0 }}>{tr("Par nom, ville ou école, partout dans le monde.", "By name, city or school, anywhere in the world.")}</p>
+      <div style={{ marginTop: -12 }}><Directory T={T} people={people} token={token} title={false} searchOnly /></div>
+    </section>
+  );
+}
+
 export function DirectoryPage({ T, token, onLogin }) {
   const [people, setPeople] = useState(null);
   useEffect(() => {

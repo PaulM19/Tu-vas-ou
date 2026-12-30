@@ -3,7 +3,7 @@ import { CITY_PHOTOS } from "./cityPhotos";
 import { avatarColor } from "./avatarColor";
 import { waButton, WhatsAppIcon } from "./share";
 import { Avatar, LinkedinButton } from "./Avatar";
-import { connectAction } from "./WorldMap";
+import { connectAction, StudentSearch } from "./WorldMap";
 import { tr, getLang, cityName, countryName, cityEn, inCountry as inCountryLabel, periodLabel } from "./i18n";
 
 // Espace personnel de l'étudiant connecté : un seul endroit, simple et lisible,
@@ -364,6 +364,9 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                   )}
                 </div>
               </div>
+
+              {/* ── Chercher un étudiant (n'importe où) ── */}
+              <StudentSearch T={T} token={token} />
 
               {/* ── Groupe WhatsApp de la ville ── */}
               {!iAmAlumni && <CityGroup T={T} token={token} dest={dest} />}
