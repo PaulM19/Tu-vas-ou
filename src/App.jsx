@@ -439,10 +439,16 @@ function getCityResults(q, mapCities) {
 }
 
 // cities : null = recherche d'une université partenaire ; liste (carte) = recherche d'une ville, pour un stage
-function DestSearch({ value, onChange, onSelect, cityMode = false, cities = null, bare = false }) {
+// Accueil : une seule recherche, les villes d'abord puis les universités
+function getMixedResults(q, mapCities) {
+    const cities = getCityResults(q, mapCities).filter(d => !d.free).slice(0, 3).map(d => ({ ...d, kind: "city" }));
+    return [...cities, ...getResults(q).slice(0, 7 - cities.length)];
+}
+
+function DestSearch({ value, onChange, onSelect, cityMode = false, mixed = false, cities = null, bare = false }) {
     const [open, setOpen] = useState(false);
     const [hi, setHi] = useState(0);
-    const results = cityMode ? getCityResults(value, cities) : getResults(value);
+    const results = mixed ? getMixedResults(value, cities) : cityMode ? getCityResults(value, cities) : getResults(value);
     const ref = useRef(null);
     const typed = useRef(!bare);   // la liste ne s'ouvre que si on a tapé (pas après un choix)
     useEffect(() => { setHi(0); setOpen(typed.current && results.length > 0 && value.length >= 2); typed.current = false; }, [value]);
@@ -470,8 +476,8 @@ function DestSearch({ value, onChange, onSelect, cityMode = false, cities = null
                       {results.map((d, i) => (
                                   <div key={i} onMouseDown={() => choose(d)} onMouseEnter={() => setHi(i)}
                                                   style={{ padding: "11px 14px", background: i === hi ? T.bgHover : "transparent", cursor: "pointer", borderBottom: i < results.length - 1 ? `1px solid ${T.border}` : "none" }}>
-                                                  <span style={{ fontSize: 14, fontWeight: 500, color: T.text }}>{cityMode ? cityName(d.city) : d.school}</span>
-                                                  <span style={{ fontSize: 12, color: T.muted, marginLeft: 8 }}>{!cityMode ? placeLabel(d) : d.free ? tr("Choisir cette ville", "Use this city") : countryName(d.country)}</span>
+                                                  <span style={{ fontSize: 14, fontWeight: 500, color: T.text }}>{cityMode || d.kind === "city" ? cityName(d.city) : d.school}</span>
+                                                  <span style={{ fontSize: 12, color: T.muted, marginLeft: 8 }}>{d.kind === "city" ? `${tr("Ville", "City")} · ${countryName(d.country)}` : !cityMode ? placeLabel(d) : d.free ? tr("Choisir cette ville", "Use this city") : countryName(d.country)}</span>
                                   </div>
                                 ))}
                     </div>
@@ -982,14 +988,15 @@ export default function App() {
   // ── HOME ──
   // Page d'accueil ; « welcome » = clic sur le logo, même connecté
   if (screen === "home" || screen === "welcome") {
-        const pick = homePick, intern = homeTrip !== "exchange";   // stage ou freemover : recherche par ville
+        // Une seule recherche (ville ou université) ; échange / stage / freemover se choisit à l'inscription
+        const pick = homePick;
         const typed = homeQuery.trim();
-        const manual = !intern && !pick && typed.length >= 3 && getResults(typed).length === 0;
+        const manual = !pick && typed.length >= 3 && getMixedResults(typed, mapCities).length === 0;
         // « Rechercher » : la ville si on a tapé son nom, sinon le premier résultat
         function search() {
               if (pick || typed.length < 2) return;
               const n = norm(typed), city = DESTINATIONS.find(d => norm(d.city) === n || norm(cityEn(d.city)) === n);
-              const found = intern ? getCityResults(typed, mapCities)[0] : city ? { city: city.city, country: city.country } : getResults(typed)[0];
+              const found = city ? { city: city.city, country: city.country } : getMixedResults(typed, mapCities)[0];
               if (found) pickHome(found);
         }
         const link = { background: "none", border: "none", padding: 0, fontSize: 15, color: T.text, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer", textAlign: "left" };
@@ -1002,20 +1009,9 @@ export default function App() {
                 <p style={{ fontSize: "clamp(16px, 2vw, 18px)", color: T.muted, margin: "0 auto 30px", maxWidth: 620, textWrap: "balance" }}>
                   {tr("Cherche ta ville, inscris-toi, et écris-leur sur WhatsApp avant de partir.", "Find your city, sign up, and message them on WhatsApp before you leave.")}
                 </p>
-                <div className="tpo-seg" role="group" aria-label={tr("Type de départ", "Type of trip")}>
-                  {[["exchange", tr("En échange", "On exchange")], ["internship", tr("En stage", "Internship")]].map(([v, l]) => (
-                    <button key={v} type="button" aria-pressed={v === "internship" ? homeTrip === v : homeTrip !== "internship"} onClick={() => { if (homeTrip !== v) { setHomeTrip(v); setHomeQuery(""); setHomePick(null); } }}>{l}</button>
-                  ))}
-                </div>
-                {homeTrip !== "internship" && (
-                  <label className="tpo-free">
-                    <input type="checkbox" checked={homeTrip === "freemover"} onChange={e => { setHomeTrip(e.target.checked ? "freemover" : "exchange"); setHomeQuery(""); setHomePick(null); }} />
-                    {tr("Freemover\u00a0? Université hors accords", "Freemover? Non-partner university")}
-                  </label>
-                )}
                 <form className="tpo-search" onSubmit={e => { e.preventDefault(); search(); }}>
                   <div className="tpo-search-q">
-                    <DestSearch key={homeTrip} bare value={homeQuery} cityMode={intern} cities={mapCities} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
+                    <DestSearch bare mixed value={homeQuery} cities={mapCities} onChange={v => { setHomeQuery(v); setHomePick(null); }} onSelect={d => pickHome(d)} />
                   </div>
                   <button type="submit" aria-label={tr("Rechercher", "Search")}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d={NAV_ICONS.search} /></svg>
