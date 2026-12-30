@@ -274,7 +274,10 @@ function LangSwitch() {
 }
 
 // En-tête commun
-function Header({ go, registered }) {
+function Header({ go, screen, registered }) {
+    // Lien de la page où l'on est : fond gris arrondi, comme FR / EN
+    const navBtn = on => ({ background: on ? T.bgHover : "none", border: "none", borderRadius: 99, color: T.text, fontSize: 15, fontWeight: on ? 600 : 500, cursor: "pointer", padding: "8px 14px", margin: "0 -6px", whiteSpace: "nowrap" });
+    const mine = screen === "matches";
     return (
           <header style={{ position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.94)" }}>
             <div style={{ maxWidth: 1120, margin: "0 auto", padding: "0 clamp(16px, 4vw, 24px)", height: 72, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -284,10 +287,11 @@ function Header({ go, registered }) {
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <LangSwitch />
               <nav className="tpo-nav" style={{ display: "flex", alignItems: "center" }}>
-                <button className="tpo-hide-xs" onClick={() => go("map")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, fontWeight: 500, cursor: "pointer", padding: 0 }}>{tr("Carte", "Map")}</button>
-                <button className="tpo-hide-xs" onClick={() => go("directory")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, fontWeight: 500, cursor: "pointer", padding: 0 }}>{tr("Annuaire", "Directory")}</button>
-                {!registered && <button onClick={() => go("lookup")} style={{ background: "none", border: "none", color: T.text, fontSize: 15, fontWeight: 500, cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>{tr("Connexion", "Log in")}</button>}
-                <button onClick={() => go(registered ? "matches" : "register")} style={{ background: T.accent, border: "none", borderRadius: 99, padding: "10px 18px", fontSize: 15, fontWeight: 600, color: T.accentFg, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <button className="tpo-hide-xs" onClick={() => go("map")} aria-current={screen === "map" ? "page" : undefined} style={navBtn(screen === "map")}>{tr("Carte", "Map")}</button>
+                <button className="tpo-hide-xs" onClick={() => go("directory")} aria-current={screen === "directory" ? "page" : undefined} style={navBtn(screen === "directory")}>{tr("Annuaire", "Directory")}</button>
+                {!registered && <button onClick={() => go("lookup")} aria-current={screen === "lookup" ? "page" : undefined} style={navBtn(screen === "lookup")}>{tr("Connexion", "Log in")}</button>}
+                <button onClick={() => go(registered ? "matches" : "register")} aria-current={(registered ? mine : screen === "register") ? "page" : undefined}
+                        style={{ background: T.accent, border: "none", borderRadius: 99, padding: "10px 18px", boxShadow: (registered ? mine : screen === "register") ? `0 0 0 2px #fff, 0 0 0 4px ${T.accent}` : "none", fontSize: 15, fontWeight: 600, color: T.accentFg, cursor: "pointer", whiteSpace: "nowrap" }}>
                   {registered ? tr("Mon espace", "My space") : tr("S'inscrire", "Sign up")}
                 </button>
               </nav>
@@ -315,10 +319,10 @@ function Footer({ go }) {
 }
 
 // Mise en page de chaque écran : en-tête, contenu centré, pied de page
-function Page({ go, registered, width = 440, center = false, children }) {
+function Page({ go, screen, registered, width = 440, center = false, children }) {
     return (
           <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-            <Header go={go} registered={registered} />
+            <Header go={go} screen={screen} registered={registered} />
             <main style={{ flex: 1, display: "flex", alignItems: center ? "center" : "flex-start", justifyContent: "center", padding: "clamp(26px, 4vw, 44px) clamp(16px, 4vw, 24px) clamp(56px, 7vw, 80px)" }}>
               <div style={{ width: "100%", maxWidth: width }}>{children}</div>
             </main>
@@ -990,7 +994,7 @@ export default function App() {
         }
         const link = { background: "none", border: "none", padding: 0, fontSize: 15, color: T.text, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer", textAlign: "left" };
         return (
-          <Page go={go} registered={registered} width={1072}>
+          <Page go={go} screen={screen} registered={registered} width={1072}>
                 <div className="tpo-top">
                 <h1 style={{ fontSize: "clamp(36px, 6vw, 60px)", fontWeight: 800, color: T.text, margin: "0 auto 14px", maxWidth: 760, lineHeight: 1.04, letterSpacing: "-0.04em", textWrap: "balance" }}>
                   {tr("Qui d'emlyon part au même endroit que toi\u00a0?", "Who from emlyon is going to the same place as you?")}
@@ -1061,7 +1065,7 @@ export default function App() {
   const errText = msg => msg ? <p style={{ margin: 0, fontSize: 14, color: T.red }}>{msg}</p> : null;
 
   if (screen === "register") return (
-        <Page go={go} registered={registered}>
+        <Page go={go} screen={screen} registered={registered}>
           <button onClick={() => { if (regStep === 1) go("home"); else setRegStep(s => s - 1); setError(""); setVerifError(""); }} style={{ ...pillBack, marginBottom: 24 }}>
             ← {tr("Retour", "Back")}
           </button>
@@ -1203,7 +1207,7 @@ export default function App() {
 
     // ── LOOKUP ──
     if (screen === "lookup") return (
-          <Page go={go} registered={registered}>
+          <Page go={go} screen={screen} registered={registered}>
             <button onClick={() => go("home")} style={{ ...pillBack, marginBottom: 40 }}>← {tr("Retour", "Back")}</button>
             <h2 style={h2Style}>{tr("Accéder à mon espace", "Go to my space")}</h2>
             <p style={{ fontSize: 15, color: T.muted, margin: "0 0 32px", lineHeight: 1.6 }}>
@@ -1241,7 +1245,7 @@ export default function App() {
 
     // ── MON ESPACE (étudiant connecté) ──
     if (screen === "matches" && registered) return (
-          <Page go={go} registered={registered} width={1040}>
+          <Page go={go} screen={screen} registered={registered} width={1040}>
             <Dashboard token={token} T={T} me={registered} matches={matches} secondMatches={secondMatches} alumni={alumni.main} secondAlumni={alumni.second} go={go} initialSection={dashSection}
                        StudentCard={StudentCard} ShareBar={ShareBar} ProfileForm={ProfileForm} TripForm={SecondTripForm}
                        onSaveSecondTrip={async trip => {
@@ -1274,7 +1278,7 @@ export default function App() {
         );
   // ── ANNUAIRE ──
   if (screen === "directory") return (
-        <Page go={go} registered={registered} width={720}>
+        <Page go={go} screen={screen} registered={registered} width={720}>
           <DirectoryPage T={T} token={registered ? token : null} onLogin={() => go(registered ? "matches" : "register")} />
         </Page>
       );
@@ -1282,7 +1286,7 @@ export default function App() {
 if (screen === "map") {
       const fromMatches = !!registered;
       return (
-        <Page go={go} registered={registered} width={820}>
+        <Page go={go} screen={screen} registered={registered} width={820}>
           <WorldMap T={T} myDest={registered?.destination || null} token={registered ? token : null} onLogin={() => go("lookup")} me={registered} onMapSettings={saveMapSettings}
                     backLabel={fromMatches ? tr("Mon espace", "My space") : tr("Retour", "Back")}
                     onBack={() => { if (window.location.search) window.history.replaceState(null, "", window.location.pathname); go(fromMatches ? "matches" : "home"); }} />
@@ -1291,7 +1295,7 @@ if (screen === "map") {
     }
     // ── PRIVACY ──
     if (screen === "privacy") return (
-          <Page go={go} registered={registered} width={620}>
+          <Page go={go} screen={screen} registered={registered} width={620}>
                         <button onClick={() => go(registered ? "matches" : "home")} style={{ ...pillBack, marginBottom: 40 }}>← {tr("Retour", "Back")}</button>
                         <h1 style={{ ...h2Style, fontSize: 34 }}>{tr("Politique de confidentialité", "Privacy policy")}</h1>
                         <p style={{ fontSize: 14, color: T.faint, margin: "0 0 48px" }}>{tr("Dernière mise à jour : novembre 2026", "Last updated: November 2026")}</p>
