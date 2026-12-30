@@ -35,7 +35,7 @@ export function cityPos(c) {
   return null;
 }
 
-const RED = "#ff5a1f"; // points : lumière « glace »
+const RED = "#111113"; // points : noir, comme les boutons du site
 const MINE = "#111113"; // « aube » : couleur de "ta destination"
 const OCEAN = "#f6f6f8"; // fond autour de l'image satellite
 
@@ -369,7 +369,7 @@ export default function WorldMap({ T, onBack, myDest = null, backLabel = "← Re
                        onDoubleClick={e => e.stopPropagation()}>
                       <circle cx={x} cy={y} r={Math.max(r, 10 * k)} fill="transparent" />
                       {me && <circle cx={x} cy={y} r={r + 4 * z} fill="none" stroke={MINE} strokeWidth={1.5 * z} />}
-                      <circle cx={x} cy={y} r={r} fill={me ? MINE : RED} fillOpacity={active || me ? 0.95 : 0.7}
+                      <circle cx={x} cy={y} r={r} fill={me ? MINE : RED} fillOpacity={active || me ? 1 : 0.85}
                               stroke="#ffffff" strokeWidth={(active ? 2.2 : 1.3) * z} />
                       {r >= 11 * z && (
                         <text x={x} y={y + 4 * z} textAnchor="middle" fontSize={11 * z} fontWeight={700} fill="#ffffff" pointerEvents="none">{c.n}</text>
