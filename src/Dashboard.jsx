@@ -175,7 +175,8 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
     };
     const setVisibility = v => saveMap({ show: v });
     const initialName = `${me.firstName} ${(me.lastName || "").trim().charAt(0).toUpperCase()}.`;
-    const fullName = `${me.firstName} ${me.lastName}`;
+    const cap = x => (x || "").trim().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    const fullName = `${cap(me.firstName)} ${cap(me.lastName)}`;
     // Message d'information sur la carte, affiché une seule fois (par appareil)
     const noticeKey = `tpo_map_notice_${me.email}`;
     const [showNotice, setShowNotice] = useState(() => !read(noticeKey, false));
@@ -274,10 +275,13 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
           ...(ts ? [[ts.value, ts.label]] : []),
           ...(inCity ? [[String(inCity), tr(`étudiant${inCity > 1 ? "s" : ""} emlyon à ${dest.city}`, `emlyon student${inCity > 1 ? "s" : ""} in ${city}`)]] : []),
     ];
-    const check = (checked, onChange, label, disabled = false) => (
-          <label className="tpo-switch" style={{ opacity: disabled ? 0.45 : 1 }}>
+    const check = (checked, onChange, label, disabled = false, hint = null) => (
+          <label className="tpo-switch tpo-setting" style={{ opacity: disabled ? 0.45 : 1 }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontWeight: 500 }}>{label}</span>
+              {hint && <span style={{ display: "block", marginTop: 2, fontSize: 14, color: T.muted, lineHeight: 1.4 }}>{hint}</span>}
+            </span>
             <input type="checkbox" checked={checked} disabled={mapBusy || disabled} onChange={e => onChange(e.target.checked)} />
-            <span>{label}</span>
           </label>
     );
 
@@ -398,9 +402,9 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
 
               {/* ── Profil et réglages : discrets, tout en bas ── */}
               <section id="sec-profil" style={{ ...section, paddingTop: "clamp(40px, 6vw, 56px)", borderTop: `1px solid ${T.border}` }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-                  <h2 style={h2}>{tr("Mon profil", "My profile")}</h2>
-                  {!editing && <button onClick={() => { setEditing(true); setSaved(false); }} style={{ ...textBtn, textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("Modifier", "Edit")}</button>}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <h2 style={{ ...h2, margin: 0 }}>{tr("Mon profil", "My profile")}</h2>
+                  {!editing && <button onClick={() => { setEditing(true); setSaved(false); }} style={pillBtn(false)}>{tr("Modifier", "Edit")}</button>}
                 </div>
                 {saved && !editing && <p style={{ margin: "0 0 10px", fontSize: 14, color: T.green }}>{tr("Modifications enregistrées.", "Changes saved.")}</p>}
                 {editing ? (
@@ -409,23 +413,34 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                   </div>
                 ) : (
                   <div className="tpo-profile">
-                    <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
-                      <Avatar name={fullName} photo={me.photo} size={56} />
-                      <div style={{ minWidth: 0 }}>
-                        <p style={{ margin: 0, fontSize: 17, fontWeight: 600, color: T.text }}>{fullName}</p>
-                        <p style={{ margin: "2px 0 0", fontSize: 15, color: T.muted }}>
-                          {me.whatsapp || "—"}{" · "}
+                    {/* Carte : qui je suis */}
+                    <div className="tpo-card">
+                      <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
+                        <Avatar name={fullName} photo={me.photo} size={64} />
+                        <div style={{ minWidth: 0 }}>
+                          <p style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: T.text }}>{fullName}</p>
+                          <p style={{ margin: "2px 0 0", fontSize: 15, color: T.muted }}>{dest.school}</p>
+                        </div>
+                      </div>
+                      <div style={{ marginTop: 18 }}>
+                        <div className="tpo-row">
+                          <span style={{ color: T.muted }}>WhatsApp</span>
+                          <span style={{ color: T.text, fontWeight: 500 }}>{me.whatsapp || "—"}</span>
+                        </div>
+                        <div className="tpo-row">
+                          <span style={{ color: T.muted }}>LinkedIn</span>
                           {me.linkedin
-                            ? <a href={me.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: T.text }}>LinkedIn</a>
-                            : <button onClick={() => { setEditing(true); setSaved(false); }} style={{ ...textBtn, color: T.muted, textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("ajouter LinkedIn", "add LinkedIn")}</button>}
-                        </p>
+                            ? <a href={me.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: T.text, fontWeight: 500 }}>{tr("Voir mon profil", "View my profile")}</a>
+                            : <button onClick={() => { setEditing(true); setSaved(false); }} style={{ ...textBtn, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>{tr("+ Ajouter", "+ Add")}</button>}
+                        </div>
                       </div>
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                      {check(showOnMap, setVisibility, tr("Visible sur la carte", "Visible on the map"))}
-                      {check(showFullName, v => saveMap({ fullName: v }), <>{tr("Nom complet", "Full name")} <span style={{ color: T.faint }}>({showFullName ? fullName : initialName})</span></>, !showOnMap)}
-                      {check(me.alumniOk === true, v => saveMap({ alumniOk: v }), tr("Rester ancien après mon séjour", "Stay as alumni after my stay"))}
-                      {mapError && <p style={{ margin: 0, fontSize: 13, color: T.red }}>{mapError}</p>}
+                    {/* Carte : réglages */}
+                    <div className="tpo-card" style={{ paddingTop: 6, paddingBottom: 6 }}>
+                      {check(showOnMap, setVisibility, tr("Visible sur la carte", "Visible on the map"), false, tr("Les autres étudiants te voient dans ta ville.", "Other students see you in your city."))}
+                      {check(showFullName, v => saveMap({ fullName: v }), tr("Nom complet", "Full name"), !showOnMap, showFullName ? tr(`Tu apparais comme « ${fullName} ».`, `You appear as “${fullName}”.`) : tr(`Tu apparais comme « ${initialName} ».`, `You appear as “${initialName}”.`))}
+                      {check(me.alumniOk === true, v => saveMap({ alumniOk: v }), tr("Rester ancien après mon séjour", "Stay as alumni after my stay"), false, tr("Pour conseiller ceux qui partent après toi.", "To advise the students who go after you."))}
+                      {mapError && <p style={{ margin: "0 0 12px", fontSize: 13, color: T.red }}>{mapError}</p>}
                     </div>
                   </div>
                 )}
@@ -450,10 +465,10 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                   ) : null}
                 </div>
 
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 22px", marginTop: 32, fontSize: 14 }}>
-                  <button onClick={onLogout} style={{ ...textBtn, fontSize: 14 }}>{tr("Se déconnecter", "Log out")}</button>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 24px", marginTop: 28, fontSize: 14 }}>
+                  <button onClick={onLogout} style={{ ...pillBtn(false), fontSize: 14, padding: "9px 18px" }}>{tr("Se déconnecter", "Log out")}</button>
                   <button onClick={() => go("privacy")} style={{ ...textBtn, fontSize: 14, color: T.muted }}>{tr("Confidentialité", "Privacy")}</button>
-                  {!confirmDelete && <button onClick={() => setConfirmDelete(true)} style={{ ...textBtn, fontSize: 14, color: T.muted }}>{tr("Supprimer mon compte", "Delete my account")}</button>}
+                  {!confirmDelete && <button onClick={() => setConfirmDelete(true)} style={{ ...textBtn, fontSize: 14, color: T.red }}>{tr("Supprimer mon compte", "Delete my account")}</button>}
                 </div>
                 {confirmDelete && (
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 14 }}>
@@ -470,7 +485,9 @@ export default function Dashboard({ token = null, T, me, matches, secondMatches 
                   return (
                     <div key={u.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 16px", marginTop: 40, padding: "18px 22px", borderRadius: T.radiusLg, background: T.bgSoft }}>
                       <p style={{ margin: 0, flex: "1 1 260px", fontSize: 15, color: T.text }}>
-                        <strong style={{ fontWeight: 600 }}>{tr("Bientôt :", "Coming soon:")} {tr(...u.title).toLowerCase()}</strong>{n > 0 ? <span style={{ color: T.muted }}> · {n} {n > 1 ? tr("intéressés", "interested") : tr("intéressé", "interested")}</span> : null}
+                        <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: T.muted, marginBottom: 4 }}>{tr("Bientôt", "Coming soon")}{n > 0 ? ` · ${n} ${n > 1 ? tr("intéressés", "interested") : tr("intéressé", "interested")}` : ""}</span>
+                        <strong style={{ display: "block", fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em" }}>{tr(...u.title)}</strong>
+                        {u.sub && <span style={{ display: "block", marginTop: 2, fontSize: 14, color: T.muted, lineHeight: 1.45 }}>{tr(...u.sub)}</span>}
                       </p>
                       <button onClick={() => toggleInterest(u.id)} disabled={!community} aria-pressed={on} style={pillBtn(on)}>
                         {on ? tr("Ça m'intéresse ✓", "I'm interested ✓") : tr("Ça m'intéresse", "I'm interested")}
